@@ -75,4 +75,16 @@ The most important files in `src/lib/`:
 
 ## Tested, and not
 
-See the [status](../README.md#18-limitations-and-status). The FIT reader was compared with the Python library `fitdecode` on 42 public files. In the ordinary Garmin recordings it found the same number of points and laps, and the same distance and time. Files that hold several recordings can differ a little, and one file that does not follow the format is refused.
+| Part | Status |
+|---|---|
+| Lifting, week, stats, backup, front page | **Built.** Tested by itself in Chrome, in phone and PC size |
+| Stretching | **Built.** Tested by itself in Chrome, with the timer |
+| Working without internet | **Built and tested** in Chrome |
+| Running and sync | **Built.** Tested with made-up runs. The reader for watch files is also checked against real files from Garmin watches |
+| Your real Garmin data | **Fetches runs** with a real key. Not every field is checked yet, so some names may need a fix |
+| Old runs | **Not known** how far back Garmin lets you go |
+| The connector on Cloudflare | **Works,** sent from a PC (way B). The *Open Cloudflare* button (way A) is **not tested** |
+| Real iPhone and Android phones | **Not tested.** Also not the camera, the timer sounds or adding to a real calendar |
+| Public address | <https://askmadsen.github.io/training-app/>. The code may be used by anyone ([MIT](../LICENSE)) |
+
+The FIT reader was compared with the Python library `fitdecode` on 42 public files. In the ordinary Garmin recordings it found the same number of points and laps, and the same distance and time. Files that hold several recordings can differ a little, and one file that does not follow the format is refused.

@@ -4,8 +4,6 @@
 
 Log a set with one tap, let your runs come in from Garmin by themselves, stretch with a timer, and follow it all on your phone and your PC. It works without internet, needs no account, and keeps your data on your own device.
 
-> **Version 1 is built and tested on a PC, with made-up data.** It has not met your real Garmin data yet, and it has no public address ([status](#18-limitations-and-status)).
-
 <table>
 <tr>
 <td width="25%"><img src="docs/images/you.png" alt="The figure with your best lifts and times"></td>
@@ -49,11 +47,6 @@ Log a set with one tap, let your runs come in from Garmin by themselves, stretch
 
 15. [What the PC is good for](#15-what-the-pc-is-good-for)
 16. [The pages on the PC](#16-the-pages-on-the-pc)
-
-**More**
-
-17. [Questions and problems](#17-questions-and-problems)
-18. [Limitations and status](#18-limitations-and-status)
 
 ---
 
@@ -976,40 +969,6 @@ One square per day: orange for lifting, blue for running, both colours when you 
 ### 16.9 Garmin and backup
 
 ![Garmin and backup on the PC](docs/images/pc-garmin-and-backup.png)
-
----
-
-## 17. Questions and problems
-
-| Question | Answer |
-|---|---|
-| **A run is missing** | Is it in Garmin Connect? Then open **⚙ → Runs and sync → Fetch now**. A run you removed in the app is not fetched again. |
-| **I ran without the watch** | It cannot be typed in. |
-| **I wrote the wrong weight** | Tap the set and change it. Records follow. |
-| **My gym has a strange machine** | Make your own exercise, and the app asks what the machine shows when you log the first set. |
-| **My weight is nobody's business** | Switch it off, and it is gone everywhere. It is never in a shared picture. |
-| **Does the timer ring when the phone is locked?** | Not reliably, so the screen stays on while you rest. |
-| **I lost my phone** | Install the app again and open your latest backup. |
-
----
-
-## 18. Limitations and status
-
-**The app does not:** record runs, take runs from other watches than Garmin, count food, give advice about what to train, warn you about exercises, or give points and badges.
-
-| Part | Status |
-|---|---|
-| Lifting, week, stats, backup, front page | **Built.** Tested by itself in Chrome, in phone and PC size |
-| Stretching | **Built.** Tested by itself in Chrome, with the timer |
-| Working without internet | **Built and tested** in Chrome |
-| Running and sync | **Built.** Tested with made-up runs. The reader for watch files is also checked against real files from Garmin watches |
-| Your real Garmin data | **Fetches runs** with a real key. Not every field is checked yet, so some names may need a fix |
-| Old runs | **Not known** how far back Garmin lets you go |
-| The connector on Cloudflare | **Works,** sent from a PC (way B). The *Open Cloudflare* button (way A) is **not tested** |
-| Real iPhone and Android phones | **Not tested.** Also not the camera, the timer sounds or adding to a real calendar |
-| Public address | <https://askmadsen.github.io/training-app/>. The code may be used by anyone ([MIT](LICENSE)) |
-
-**Not in the app, but drawn:** [10 more ideas](docs/mockups/README.md#more-ideas), such as warm-up sets, plates on the bar and a monthly calendar.
 
 ---
 
