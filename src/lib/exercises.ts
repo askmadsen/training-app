@@ -96,6 +96,8 @@ Wrist curl|forearms||d
 Reverse wrist curl|forearms||d
 Farmer's walk|forearms,traps|abs|d
 Dead hang|forearms|back|w|time
+Hand gripper, left|forearms||o
+Hand gripper, right|forearms||o
 Squat|quads,glutes|hamstrings,lower back,adductors|b
 Front squat|quads|glutes,abs|b
 Box squat|quads,glutes|hamstrings|b
@@ -166,9 +168,13 @@ Turkish get-up|shoulders,abs|glutes|o|free
 Burpees|quads,chest|shoulders,triceps|w`;
 const EQUIP: Record<string, Equip> = { b: 'barbell', d: 'dumbbell', m: 'machine', c: 'cable', w: 'body', o: 'other' }, COUNT: Record<Equip, Count> = { barbell: 'free', dumbbell: 'free', machine: 'stack', cable: 'stack', body: 'body', other: 'free' };
 export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** Each hand is its own exercise, because they are rarely equally strong. Grippers are sold in pounds, and the next one is a big jump, so more weight is not suggested. */
+const GRIPPER: Partial<Exercise> = { unit: 'lb', more: { on: false }, note: 'Captains of Crush, in pounds: Guide 60, Sport 80, Trainer 100, No. 0.5 120, No. 1 140, No. 1.5 167.5, No. 2 195, No. 2.5 237.5, No. 3 280, No. 3.5 322.5, No. 4 365' };
+/** Other names people search for */
+const ALSO: Record<string, string> = { 'hand-gripper-left': 'captains of crush coc grip strength', 'hand-gripper-right': 'captains of crush coc grip strength' };
 export const BUILTIN: Exercise[] = LIST.split('\n').map((line) => {
   const [name = '', main = '', help = '', e = 'o', c = ''] = line.split('|'), equip = EQUIP[e]!;
-  return { id: slug(name), name, main: main.split(',').filter(Boolean) as Muscle[], help: help.split(',').filter(Boolean) as Muscle[], equip, count: c && c != 'less' ? c as Count : COUNT[equip], ...(c == 'less' ? { less: true } : {}) };
+  return { id: slug(name), name, main: main.split(',').filter(Boolean) as Muscle[], help: help.split(',').filter(Boolean) as Muscle[], equip, count: c && c != 'less' ? c as Count : COUNT[equip], ...(c == 'less' ? { less: true } : {}), ...(name.startsWith('Hand gripper') ? GRIPPER : {}) };
 });
 /** On an assisted machine the weight helps you, so less is better. The name tells, unless the user said something else. A band is written as help on body weight instead. */
 export const helps = (name: string, count: Count) => (count == 'stack' || count == 'plates') && /assist|gravitron/i.test(name);
@@ -198,6 +204,6 @@ export function alike(a: string, b: string) { const A = new Set(words(a)), B = n
 export const similar = (name: string, list: Exercise[]) => list.filter((e) => /assist|gravitron/i.test(e.name) == /assist|gravitron/i.test(name)).map((e) => ({ e, s: e.name.toLowerCase() == name.trim().toLowerCase() ? 2 : alike(name, e.name) })).filter((x) => x.s >= .75).sort((a, b) => b.s - a.s)[0]?.e;
 export function search(q: string, list: Exercise[]) {
   const w = q.toLowerCase().trim().split(/\s+/).filter(Boolean); if (!w.length) return list;
-  const hay = (e: Exercise) => `${e.name} ${e.main.join(' ')} ${e.equip}`.toLowerCase().replace(/-/g, ' ');
+  const hay = (e: Exercise) => `${e.name} ${e.main.join(' ')} ${e.equip} ${ALSO[e.id] ?? ''}`.toLowerCase().replace(/-/g, ' ');
   return list.filter((e) => w.every((x) => hay(e).includes(x.replace(/-/g, ' ')))).sort((a, b) => +!a.name.toLowerCase().includes(w[0]!) - +!b.name.toLowerCase().includes(w[0]!));
 }

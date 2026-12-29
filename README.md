@@ -379,6 +379,8 @@ What you plan to do on which day, for this week and the coming ones.
 
 **Body weight, and a plate or dumbbell too?** For back extensions, dips and pull-ups, write what you hold under **Extra kilos**. 0 is only your body.
 
+**Hand grippers,** such as Captains of Crush: there is one exercise for the **left** hand and one for the **right**, so each has its own records. Write the pounds of the gripper.
+
 ### 6.3 Your trainings
 
 <table>
