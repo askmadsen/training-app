@@ -161,7 +161,9 @@ export function planWeights(d: Data, t: Training, exerciseId: string, goal: numb
 }
 export const doneCount = (d: Data, w: Workout) => w.items.filter((i) => { const n = setsOf(d, w.id, i.exerciseId).length; return i.goal.length ? n >= i.goal.length : n > 0; }).length;
 /** Items for a new workout from a training */
-export const itemsFor = (d: Data, t: Training, gymId?: string): WorkoutItem[] => t.items.map((i) => ({ exerciseId: i.exerciseId, goal: t.plan?.on && t.plan.exerciseIds.includes(i.exerciseId) ? [...t.plan.steps[t.plan.step]!] : [...i.goal], machineId: machineFor(d, i.exerciseId, gymId)?.id }));
+export const itemsFor = (d: Data, t: Training, gymId?: string): WorkoutItem[] => t.items.map((i) => ({ exerciseId: i.exerciseId, goal: t.plan?.on && t.plan.exerciseIds.includes(i.exerciseId) ? [...t.plan.steps[t.plan.step]!] : [...i.goal], machineId: machineOf(d, i, gymId)?.id }));
+/** The machine chosen in the training when it is in this gym, or else the one used last here */
+export const machineOf = (d: Data, i: Pick<WorkoutItem, 'exerciseId' | 'machineId'>, gymId?: string) => d.machines.find((m) => m.id == i.machineId && m.exerciseId == i.exerciseId && m.gymId == gymId) ?? machineFor(d, i.exerciseId, gymId);
 /** The machine used last for this exercise in this gym */
 export function machineFor(d: Data, exerciseId: string, gymId?: string): Machine | undefined { const ms = d.machines.filter((m) => m.exerciseId == exerciseId && m.gymId == gymId); if (ms.length < 2) return ms[0]; const last = d.sets.filter((s) => ms.some((m) => m.id == s.machineId)).sort((a, b) => b.at - a.at)[0]; return ms.find((m) => m.id == last?.machineId) ?? ms[0]; }
 export const restFor = (d: Data, s: Settings, w: Workout, exerciseId: string) => exercise(d, exerciseId).rest ?? d.trainings.find((t) => t.id == w.trainingId)?.rest ?? s.rest;

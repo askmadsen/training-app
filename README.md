@@ -436,6 +436,8 @@ For example 12, 10, 8 for a while, then 10, 8, 6, then 8, 6, 4, and then from th
 
 **Only machines belong to a gym.** Bench press, dumbbells, push-ups and pull-ups are the same everywhere. A special machine that only one gym has can be marked **Only at** that gym, and then it does not show up in the others.
 
+**In a training:** tap **+ Add exercises**, and the machines you added are listed first under **Your machines**. The training remembers the one you choose. In another gym it uses the machine there.
+
 Only one leg curl in your gym? Then you never have to give it a number.
 
 **Kilos or pounds:** the app itself uses kilos and kilometres. Pounds are only for machines and dumbbells that are marked in pounds.

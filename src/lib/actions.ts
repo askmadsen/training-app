@@ -13,10 +13,10 @@ export const gymNow = () => store.settings.gymId && store.data.gyms.some((g) => 
 export function once<A extends unknown[]>(f: (...a: A) => Promise<unknown>) { let busy = false; return async (...a: A) => { if (busy) return; busy = true; try { await f(...a); } finally { busy = false; } }; }
 const uniq = <T extends { exerciseId: string }>(l: T[]) => { const seen = new Set<string>(); return l.filter((x) => !seen.has(x.exerciseId) && !!seen.add(x.exerciseId)); };
 /** Another exercise instead of number i. Returns where it is. One that is already in the workout is not put in twice. */
-export async function swapIn(w: Workout, i: number, id: string, always: boolean): Promise<number> {
-  const d = store.data, old = w.items[i]!, there = w.items.findIndex((x) => x.exerciseId == id), started = setsOf(d, w.id, old.exerciseId).length > 0, nu: WorkoutItem = { exerciseId: id, goal: old.goal, machineId: machineFor(d, id, w.gymId ?? gymNow())?.id };
+export async function swapIn(w: Workout, i: number, id: string, always: boolean, machineId?: string): Promise<number> {
+  const d = store.data, old = w.items[i]!, there = w.items.findIndex((x) => x.exerciseId == id), started = setsOf(d, w.id, old.exerciseId).length > 0, nu: WorkoutItem = { exerciseId: id, goal: old.goal, machineId: machineId ?? machineFor(d, id, w.gymId ?? gymNow())?.id };
   const items = there == i ? w.items : there >= 0 ? started ? w.items : w.items.filter((_, k) => k != i) : started ? w.items.toSpliced(i + 1, 0, nu) : w.items.with(i, nu), t = d.trainings.find((x) => x.id == w.trainingId), sw = (x: string) => x == old.exerciseId ? id : x;
-  await store.put('workouts', { ...w, items }); if (always && t) await store.put('trainings', { ...t, items: uniq(t.items.map((x) => ({ ...x, exerciseId: sw(x.exerciseId) }))), plan: t.plan && { ...t.plan, exerciseIds: [...new Set(t.plan.exerciseIds.map(sw))] } });
+  await store.put('workouts', { ...w, items }); if (always && t) await store.put('trainings', { ...t, items: uniq(t.items.map((x) => x.exerciseId == old.exerciseId ? { ...x, exerciseId: id, machineId } : x)), plan: t.plan && { ...t.plan, exerciseIds: [...new Set(t.plan.exerciseIds.map(sw))] } });
   return items.findIndex((x) => x.exerciseId == id);
 }
 /** Finishes a workout. One without sets leaves nothing behind. Forgotten for hours? Then it ended with its last set. */

@@ -14,7 +14,8 @@ export interface Gym extends Row { name: string }
 export interface Machine extends Row { exerciseId: string; gymId: string; label: string; unit: Unit; from: number; to: number; step: number; kilos?: Record<string, number> }
 
 export interface RepPlan { on: boolean; exerciseIds: string[]; steps: number[][]; every: number; count: 'training' | 'all'; auto: boolean; wait: boolean; step: number; since: number }
-export interface TrainingItem { exerciseId: string; goal: number[] }
+/** machineId: the machine you chose for it. In another gym, the one there is used. */
+export interface TrainingItem { exerciseId: string; goal: number[]; machineId?: string }
 export interface Training extends Row { name: string; color: string; items: TrainingItem[]; rest?: number; plan?: RepPlan; order: number }
 
 export interface WorkoutItem { exerciseId: string; goal: number[]; machineId?: string; skipped?: boolean; planned?: number[]; raised?: boolean; justStepped?: boolean }
