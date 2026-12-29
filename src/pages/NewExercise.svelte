@@ -4,7 +4,7 @@
   import Page from '../ui/Page.svelte';
   import ExForm from './ExForm.svelte';
   import { picked } from './picking';
-  import { saveExercise } from '../lib/actions';
+  import { once, saveExercise } from '../lib/actions';
   import { muscleName, uses } from '../lib/body';
   import { allExercises, guess, similar } from '../lib/exercises';
   import { best, fmtSet } from '../lib/lifting';
@@ -14,7 +14,7 @@
   let { to }: { to: string[] } = $props(); let name = $state(router.route.query.get('q') ?? ''), more = $state(false), own = $state.raw<Partial<Exercise>>({}), no = $state('');
   const g = $derived({ ...guess(name), ...own }), e = $derived({ name: name.trim(), ...g } as Omit<Exercise, 'id'>), like = $derived(name.trim().length > 2 ? similar(name, allExercises(store.data.exercises)) : undefined), ask = $derived(like && no != name ? like : undefined), b = $derived(ask && best(store.data, ask)), COUNT = { free: 'Kilos or pounds', stack: 'Number on the machine', plates: 'Plates on a machine', body: 'Body weight', time: 'Only time' };
   const use = (x: Exercise) => picked(x, to, router.route.query.has('always'));
-  async function save() { if (!e.name) return; const x = await saveExercise(e); if (to.length) await use(x); else go(`progress/${x.id}`, true); }
+  const save = once(async () => { if (!e.name) return; const x = await saveExercise(e); if (to.length) await use(x); else go(`progress/${x.id}`, true); });
 </script>
 {#snippet foot()}{#if !ask}<button class="btn p xl" disabled={!name.trim()} onclick={save}>{['workout', 'swap', 'old'].includes(to[0] ?? '') ? 'Save and log' : 'Save'}</button>{/if}{/snippet}
 <Page title="New exercise" back="exercises" {foot}>

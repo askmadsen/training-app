@@ -2,13 +2,14 @@
   import ExRow from '../ui/ExRow.svelte';
   import Page from '../ui/Page.svelte';
   import { picked } from './picking';
+  import { gymNow } from '../lib/actions';
   import { allExercises, search } from '../lib/exercises';
   import { active, best, fmtSet, fmtSets, history, perMachine, setsFor } from '../lib/lifting';
   import { go, router } from '../lib/router.svelte';
   import { store } from '../lib/store.svelte';
   import type { Exercise } from '../lib/types';
   let { to }: { to: string[] } = $props(); let q = $state(router.route.query.get('q') ?? ''), f = $state('All'), n = $state(30);
-  const d = $derived(store.data), browse = $derived(!to.length), used = $derived(new Set(d.sets.map((s) => s.exerciseId))), gym = $derived(store.settings.gymId ?? d.gyms[0]?.id), all = $derived(allExercises(d.exercises).filter((e) => !e.gymId || browse || !gym || e.gymId == gym)), taken = $derived(new Set(to[0] == 'workout' ? active(d)?.items.map((i) => i.exerciseId) : to[0] == 'training' ? d.trainings.find((t) => t.id == to[1])?.items.map((i) => i.exerciseId) : []));
+  const d = $derived(store.data), browse = $derived(!to.length), used = $derived(new Set(d.sets.map((s) => s.exerciseId))), gym = $derived(gymNow()), all = $derived(allExercises(d.exercises).filter((e) => !e.gymId || browse || !gym || e.gymId == gym || !d.gyms.some((g) => g.id == e.gymId))), taken = $derived(new Set(to[0] == 'workout' || to[0] == 'swap' ? active(d)?.items.map((i) => i.exerciseId) : to[0] == 'training' ? d.trainings.find((t) => t.id == to[1])?.items.map((i) => i.exerciseId) : []));
   const fits = (e: Exercise) => f == 'All' || (f == 'Mine' ? used.has(e.id) || e.own : f == 'Machine' ? perMachine(e) && e.equip == 'machine' : f == 'Body weight' ? e.equip == 'body' : e.equip == f.toLowerCase()), found = $derived(search(q, all.filter(fits)).toSorted((a, b) => q ? 0 : a.name < b.name ? -1 : 1)), most = $derived(all.filter((e) => used.has(e.id)).sort((a, b) => setsFor(d, b.id).length - setsFor(d, a.id).length));
   const text = (e: Exercise) => { const h = history(d, e.id)[0]; if (h && !browse) return fmtSets(h.sets, e); const b = browse && best(d, e); return b ? `Best ${fmtSet(b.set, e)}` : [e.main.map((m) => m[0]!.toUpperCase() + m.slice(1)).join(', '), e.equip == 'body' ? 'body weight' : e.equip].filter(Boolean).join(' · '); };
   const create = () => go(`new/${to.join('/')}?q=${encodeURIComponent(q.trim())}${router.route.query.has('always') ? '&always' : ''}`);

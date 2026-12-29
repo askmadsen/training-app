@@ -29,8 +29,10 @@ class Store {
   async load() {
     const all = await Promise.all(TABLES.map((t) => db.rows(t).toArray())), d = emptyData();
     TABLES.forEach((t, i) => { const rows = all[i]!; (d as unknown as Record<string, Row[]>)[t] = rows.filter((r) => !r.deleted); for (const r of rows) if (r.deleted) this.gone.set(`${t}/${r.id}`, r); });
-    this.data = d; const r = await local.get<NonNullable<typeof this.rest>>('rest'); if (r && r.until > Date.now()) this.rest = r; this.ready = true;
+    this.data = d; await this.#findGyms(); const r = await local.get<NonNullable<typeof this.rest>>('rest'); if (r && r.until > Date.now()) this.rest = r; this.ready = true;
   }
+  /** A gym that workouts or machines belong to must exist. An old version could remove the wrong one. */
+  async #findGyms() { const have = new Set(this.data.gyms.map((g) => g.id)), lost = new Set([...this.data.workouts, ...this.data.machines].map((x) => x.gymId).filter((x): x is string => !!x && !have.has(x))); await this.put('gyms', [...lost].map((id, i) => ({ id, name: `Gym found again${i ? ` ${i + 1}` : ''}` }))); }
   watch() {
     const tick = () => { this.now = Date.now(); }; setInterval(tick, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
     const q = matchMedia('(min-width: 1000px)'), f = () => { this.wide = q.matches; }; f(); q.addEventListener('change', f); if (this.#others) this.#others.onmessage = () => void this.load();

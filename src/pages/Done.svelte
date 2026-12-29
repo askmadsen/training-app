@@ -2,13 +2,14 @@
   import Figure from '../ui/Figure.svelte';
   import Nums from '../ui/Nums.svelte';
   import Page from '../ui/Page.svelte';
+  import { once } from '../lib/actions';
   import { dayLong, ymd } from '../lib/dates';
   import { fmtSet, gains, muscles, num, setsOf, volume } from '../lib/lifting';
   import { go } from '../lib/router.svelte';
   import { newId, store } from '../lib/store.svelte';
   let { id }: { id: string } = $props(); const d = $derived(store.data), w = $derived(d.workouts.find((x) => x.id == id)), sets = $derived(setsOf(d, id)), g = $derived(w ? gains(d, w) : []), rec = $derived(g.filter((x) => x.record).length), v = $derived(volume(d, sets)), mins = $derived(w ? Math.max(1, Math.round(((w.end ?? Date.now()) - w.start) / 60000)) : 0);
   let name = $state('');
-  async function keep() { const n = name.trim(); if (!n || !w) return; const t = { id: newId(), name: n, color: '', order: Math.max(-1, ...d.trainings.map((x) => x.order)) + 1, items: w.items.filter((i) => sets.some((s) => s.exerciseId == i.exerciseId)).map((i) => ({ exerciseId: i.exerciseId, goal: sets.filter((s) => s.exerciseId == i.exerciseId).map((s) => s.reps) })) }; await store.put('trainings', t); await store.put('workouts', { ...w, name: n, trainingId: t.id, items: w.items.map((i) => ({ ...i, goal: t.items.find((x) => x.exerciseId == i.exerciseId)?.goal ?? i.goal })) }); store.say(`${n} is saved as a training`); }
+  const keep = once(async () => { const n = name.trim(); if (!n || !w) return; const t = { id: newId(), name: n, color: '', order: Math.max(-1, ...d.trainings.map((x) => x.order)) + 1, items: w.items.filter((i) => sets.some((s) => s.exerciseId == i.exerciseId)).map((i) => ({ exerciseId: i.exerciseId, goal: sets.filter((s) => s.exerciseId == i.exerciseId).map((s) => s.reps) })) }; await store.put('trainings', t); await store.put('workouts', { ...w, name: n, trainingId: t.id, items: w.items.map((i) => ({ ...i, goal: t.items.find((x) => x.exerciseId == i.exerciseId)?.goal ?? i.goal })) }); store.say(`${n} is saved as a training`); });
 </script>
 {#snippet foot()}<button class="btn p" onclick={() => go('', true)}>Done</button>{/snippet}
 {#if !w}<Page title="Not here any more" back=""><p></p></Page>{:else}

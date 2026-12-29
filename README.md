@@ -713,7 +713,7 @@ So the two agree on the total, but not on how often. The app only counts the min
 <td align="center" width="50%"><img src="docs/images/then-and-now.png" width="260" alt="Then and now"></td>
 </tr>
 <tr>
-<td valign="top"><b>13.1 Overview</b><br>Sets and kilometres per week, and sets per muscle.</td>
+<td valign="top"><b>13.1 Overview</b><br>Sets, kilometres and stretching per week, month or year. Tap a bar in the kilometres to see the runs in it.</td>
 <td valign="top"><b>13.2 Then and now</b><br>Pick two dates and compare every number.</td>
 </tr>
 <tr>

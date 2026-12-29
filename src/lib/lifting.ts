@@ -44,7 +44,7 @@ export function history(d: Data, exerciseId: string, o: { machineId?: string; be
 const sameGoal = (a: number[], b: number[]) => a.length == b.length && a.every((x, i) => x == b[i]);
 
 /** What one step more is */
-export function step(e: Exercise, unit: Unit, m?: Machine) { if (perMachine(e) && e.count == 'stack') return m?.step || (unit == 'lb' ? 10 : unit == 'kg' ? 5 : 1); if (e.step) return e.step; return e.equip == 'dumbbell' ? unit == 'lb' ? 5 : 2 : unit == 'lb' ? 5 : 2.5; }
+export function step(e: Exercise, unit: Unit, m?: Machine) { if (e.count == 'plates' && m?.step) return m.step; if (e.count == 'stack') return m?.step || (unit == 'lb' ? 10 : unit == 'kg' ? 5 : 1); if (e.step) return e.step; return e.equip == 'dumbbell' ? unit == 'lb' ? 5 : 2 : unit == 'lb' ? 5 : 2.5; }
 export const clampTo = (v: number, e: Exercise, m?: Machine) => e.count == 'stack' && m ? Math.max(m.from, Math.min(m.to, v)) : e.count == 'body' ? v : Math.max(0, v);
 
 // ---------- Filling in ----------
@@ -55,9 +55,9 @@ export function lastTime(d: Data, w: Workout, item: WorkoutItem): Past | undefin
 export interface Filled { reps: number; weight: number; unit: Unit; from: 'last' | 'before' | 'plan' | 'more' | 'new' }
 /** Reps and weight for set n (from 0): the same set last time, or the set before it today */
 export function prefill(d: Data, w: Workout, item: WorkoutItem, n: number): Filled {
-  const e = exercise(d, item.exerciseId), m = d.machines.find((x) => x.id == item.machineId), today = setsOf(d, w.id, item.exerciseId), unit: Unit = e.count == 'stack' && m ? m.unit : e.unit ?? 'kg';
+  const e = exercise(d, item.exerciseId), m = d.machines.find((x) => x.id == item.machineId), today = setsOf(d, w.id, item.exerciseId), unit: Unit = perMachine(e) && m ? m.unit : e.unit ?? 'kg';
   if (item.planned?.[n] != null) return { reps: item.goal[n] ?? item.goal.at(-1) ?? 8, weight: item.planned[n]!, unit, from: item.raised ? 'more' : 'plan' };
-  const last = lastTime(d, w, item), same = last?.sets[n], prev = today.at(-1);
+  const last = lastTime(d, w, item), same = last?.sets[n], prev = today.filter((s) => !perMachine(e) || s.machineId == item.machineId).at(-1); // another machine has other numbers
   if (same) return { reps: same.reps, weight: same.weight, unit: same.unit, from: 'last' };
   if (prev) return { reps: item.goal[n] ?? prev.reps, weight: prev.weight, unit: prev.unit, from: 'before' };
   const goal = item.goal[n] ?? (e.count == 'time' ? 30 : 8);

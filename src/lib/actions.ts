@@ -1,11 +1,21 @@
 /** What the buttons do with workouts, exercises and trainings. */
 import { newId, store } from './store.svelte';
 import { go } from './router.svelte';
-import { active, exercise, itemsFor, moreWeight, planState, planWeights, setsOf } from './lifting';
+import { active, exercise, itemsFor, machineFor, moreWeight, planState, planWeights, setsOf } from './lifting';
 import { alike, slug } from './exercises';
 import type { Exercise, Machine, SetRow, Training, Unit, Workout, WorkoutItem } from './types.all';
 
 export const gymNow = () => store.settings.gymId && store.data.gyms.some((g) => g.id == store.settings.gymId) ? store.settings.gymId : store.data.gyms[0]?.id;
+/** A button that makes something: a quick double tap must not make two */
+export function once<A extends unknown[]>(f: (...a: A) => Promise<unknown>) { let busy = false; return async (...a: A) => { if (busy) return; busy = true; try { await f(...a); } finally { busy = false; } }; }
+const uniq = <T extends { exerciseId: string }>(l: T[]) => { const seen = new Set<string>(); return l.filter((x) => !seen.has(x.exerciseId) && !!seen.add(x.exerciseId)); };
+/** Another exercise instead of number i. Returns where it is. One that is already in the workout is not put in twice. */
+export async function swapIn(w: Workout, i: number, id: string, always: boolean): Promise<number> {
+  const d = store.data, old = w.items[i]!, there = w.items.findIndex((x) => x.exerciseId == id), started = setsOf(d, w.id, old.exerciseId).length > 0, nu: WorkoutItem = { exerciseId: id, goal: old.goal, machineId: machineFor(d, id, w.gymId ?? gymNow())?.id };
+  const items = there == i ? w.items : there >= 0 ? started ? w.items : w.items.filter((_, k) => k != i) : started ? w.items.toSpliced(i + 1, 0, nu) : w.items.with(i, nu), t = d.trainings.find((x) => x.id == w.trainingId), sw = (x: string) => x == old.exerciseId ? id : x;
+  await store.put('workouts', { ...w, items }); if (always && t) await store.put('trainings', { ...t, items: uniq(t.items.map((x) => ({ ...x, exerciseId: sw(x.exerciseId) }))), plan: t.plan && { ...t.plan, exerciseIds: [...new Set(t.plan.exerciseIds.map(sw))] } });
+  return items.findIndex((x) => x.exerciseId == id);
+}
 /** Finishes a workout. One without sets leaves nothing behind. Forgotten for hours? Then it ended with its last set. */
 export async function finish(w: Workout): Promise<boolean> {
   const sets = setsOf(store.data, w.id); store.stopRest(); if (!sets.length) { await store.remove({ workouts: [w.id] }); return false; }
@@ -29,11 +39,11 @@ export async function startStep(t: Training, replace = false) {
   await begin(t.name, items, t.id); go('workout', replace);
 }
 /** The same workout again */
-export async function again(w: Workout) { const t = store.data.trainings.find((x) => x.id == w.trainingId); if (t) return startTraining(t); await begin(w.name, w.items.filter((i) => !i.skipped).map(({ exerciseId, goal, machineId }) => ({ exerciseId, goal, machineId }))); go('workout'); }
+export async function again(w: Workout) { const t = store.data.trainings.find((x) => x.id == w.trainingId); if (t) return startTraining(t); await begin(w.name, w.items.filter((i) => !i.skipped).map(({ exerciseId, goal, machineId }) => ({ exerciseId, goal, machineId: store.data.machines.some((m) => m.id == machineId && m.gymId == gymNow()) ? machineId : machineFor(store.data, exerciseId, gymNow())?.id }))); go('workout'); }
 
 export const editItem = (w: Workout, i: number, change: Partial<WorkoutItem>) => store.put('workouts', { ...w, items: w.items.map((x, k) => k == i ? { ...x, ...change } : x) });
 export async function saveSet(w: Workout, item: WorkoutItem, v: { reps: number; weight: number; unit: Unit }, old?: SetRow) {
-  if (old) return store.put('sets', { ...old, ...v, machineId: item.machineId });
+  if (old) return store.put('sets', { ...old, ...v, machineId: old.machineId ?? item.machineId });
   const today = setsOf(store.data, w.id, item.exerciseId); await store.put('sets', { id: newId(), workoutId: w.id, exerciseId: item.exerciseId, machineId: item.machineId, n: (today.at(-1)?.n ?? -1) + 1, at: w.end ? w.end : Date.now(), ...v });
 }
 /** What comes after a set: the same exercise until its goal is reached, then the next one that is not done */
@@ -46,17 +56,17 @@ export const doneWith = (w: Workout, it: WorkoutItem) => { const n = setsOf(stor
 /** A machine for this exercise in this gym. Made the first time it is used. */
 export async function newMachine(e: Exercise, unit: Unit, gymId?: string, label = ''): Promise<Machine> {
   let g = gymId ?? gymNow(); if (!g) { g = newId(); await store.put('gyms', { id: g, name: 'My gym' }); await store.set('gymId', g); }
-  const stack = { kg: [5, 100, 5], lb: [10, 200, 10], block: [1, 20, 1], letter: [1, 26, 1] }[unit] as [number, number, number], m: Machine = { id: newId(), exerciseId: e.id, gymId: g, label, unit, from: e.count == 'plates' ? 0 : stack[0], to: e.count == 'plates' ? 1000 : stack[1], step: e.count == 'plates' ? 2.5 : stack[2] };
+  const stack = { kg: [5, 100, 5], lb: [10, 200, 10], block: [1, 20, 1], letter: [1, 26, 1] }[unit] as [number, number, number], m: Machine = { id: newId(), exerciseId: e.id, gymId: g, label, unit, from: e.count == 'plates' ? 0 : stack[0], to: e.count == 'plates' ? 1000 : stack[1], step: e.count == 'plates' ? unit == 'lb' ? 5 : 2.5 : stack[2] };
   await store.put('machines', m); return m;
 }
 export async function saveExercise(e: Omit<Exercise, 'id'> & { id?: string }): Promise<Exercise> { let id = e.id; if (!id) { const base = `own-${slug(e.name) || 'exercise'}`; id = base; for (let n = 2; store.data.exercises.some((x) => x.id == id) || store.gone.has(`exercises/${id}`); n++) id = `${base}-${n}`; } const row = { ...e, id, own: !e.id || e.own } as Exercise; await store.put('exercises', row); return row; }
 /** Puts two exercises together. The sets keep their machines, so blocks and kilos never mix. */
 export async function joinExercises(keep: string, away: string) {
-  const d = store.data, sw = (id: string) => id == away ? keep : id, uniq = <T extends { exerciseId: string }>(l: T[]) => { const seen = new Set<string>(); return l.map((x) => ({ ...x, exerciseId: sw(x.exerciseId) })).filter((x) => !seen.has(x.exerciseId) && !!seen.add(x.exerciseId)); };
+  const d = store.data, sw = (id: string) => id == away ? keep : id, one = <T extends { exerciseId: string }>(l: T[]) => uniq(l.map((x) => ({ ...x, exerciseId: sw(x.exerciseId) })));
   const old = d.exercises.find((e) => e.id == away) ?? exercise(d, away);
   await store.put('sets', d.sets.filter((s) => s.exerciseId == away).map((s) => ({ ...s, exerciseId: keep }))); await store.put('machines', d.machines.filter((m) => m.exerciseId == away).map((m) => ({ ...m, exerciseId: keep })));
-  await store.put('workouts', d.workouts.filter((w) => w.items.some((i) => i.exerciseId == away)).map((w) => ({ ...w, items: uniq(w.items) }))); await store.put('trainings', d.trainings.filter((t) => t.items.some((i) => i.exerciseId == away) || t.plan?.exerciseIds.includes(away)).map((t) => ({ ...t, items: uniq(t.items), plan: t.plan && { ...t.plan, exerciseIds: [...new Set(t.plan.exerciseIds.map(sw))] } })));
-  await store.set('lifts', uniq(store.settings.lifts)); await store.put('exercises', { ...old, mergedInto: keep });
+  await store.put('workouts', d.workouts.filter((w) => w.items.some((i) => i.exerciseId == away)).map((w) => ({ ...w, items: one(w.items) }))); await store.put('trainings', d.trainings.filter((t) => t.items.some((i) => i.exerciseId == away) || t.plan?.exerciseIds.includes(away)).map((t) => ({ ...t, items: one(t.items), plan: t.plan && { ...t.plan, exerciseIds: [...new Set(t.plan.exerciseIds.map(sw))] } })));
+  await store.set('lifts', one(store.settings.lifts)); await store.put('exercises', { ...old, mergedInto: keep });
 }
 /** Exercises for the same main muscles: the ones already used first */
 export const swaps = (id: string, all: Exercise[]) => { const e = exercise(store.data, id), used = new Set(store.data.sets.map((s) => s.exerciseId)); return all.filter((x) => x.id != id && x.main.some((m) => e.main.includes(m))).map((x) => ({ x, s: (used.has(x.id) ? 4 : 0) + 2 * x.main.filter((m) => e.main.includes(m)).length - x.main.filter((m) => !e.main.includes(m)).length + alike(x.name, e.name) })).sort((a, b) => b.s - a.s).map((y) => y.x); };

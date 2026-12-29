@@ -1,4 +1,4 @@
-import { addDays, daysBetween, fromYmd, isoWeek, monday, ymd } from './dates';
+import { addDays, daysBetween, fromYmd, isoWeek, MON, monday, ymd } from './dates';
 import { best, exercise, finished, fmtSet, isRecord, machineName, num, perMachine, round, estimate, LB } from './lifting';
 import { distShort, pb, timeFor } from './running';
 import { hms } from './dates';
@@ -7,6 +7,15 @@ const endOf = (s: string) => fromYmd(addDays(s, 1)).getTime() - 1;
 /** The last n weeks, oldest first, with a number for each */
 export const weeks = (n: number, today: string) => Array.from({ length: n }, (_, i) => { const from = addDays(monday(today), (i - n + 1) * 7); return { from, to: addDays(from, 6), label: isoWeek(from) }; });
 export const setsPerWeek = (d: Data, n: number, today: string) => { const w = new Map(d.workouts.filter((x) => x.end).map((x) => [x.id, ymd(x.start)])); return weeks(n, today).map((k) => ({ ...k, v: d.sets.filter((s) => { const x = w.get(s.workoutId); return x && x >= k.from && x <= k.to; }).length })); };
+export interface Period { from: string; to: string; label: string; title: string }
+/** The bars on the overview: 8 weeks, 12 months, or every year. Never more than can be read on a phone. */
+export function periods(range: 'weeks' | 'months' | 'years', today: string, first = today): Period[] {
+  if (range == 'weeks') return weeks(8, today).map((w) => ({ from: w.from, to: w.to, label: String(w.label), title: `Week ${w.label}` })); const y = +today.slice(0, 4), m = +today.slice(5, 7) - 1;
+  if (range == 'years') { const y0 = Math.min(y, +first.slice(0, 4)); return Array.from({ length: y - y0 + 1 }, (_, i) => { const k = String(y0 + i); return { from: `${k}-01-01`, to: `${k}-12-31`, label: k, title: k }; }); }
+  return Array.from({ length: 12 }, (_, i) => { const c = new Date(y, m - 11 + i, 1), k = ymd(c).slice(0, 7); return { from: `${k}-01`, to: `${k}-31`, label: MON[c.getMonth()]!, title: `${MON[c.getMonth()]} ${c.getFullYear()}` }; });
+}
+/** Adds up what lies in each period */
+export function addUp<T>(list: T[], ps: Period[], day: (x: T) => string | undefined, value: (x: T) => number): number[] { const out = ps.map(() => 0); for (const x of list) { const k = day(x), i = k ? ps.findIndex((p) => k >= p.from && k <= p.to) : -1; if (i >= 0) out[i]! += value(x); } return out; }
 export const kmPerWeek = (d: Data, n: number, today: string) => weeks(n, today).map((k) => ({ ...k, v: round(d.runs.filter((r) => { const x = ymd(r.start); return x >= k.from && x <= k.to; }).reduce((a, r) => a + r.dist, 0) / 1000) }));
 export function setsPerMuscle(d: Data, from: string, to: string): [Muscle, number][] { const w = new Map(d.workouts.map((x) => [x.id, ymd(x.start)])), m = new Map<Muscle, number>(); for (const s of d.sets) { const x = w.get(s.workoutId); if (x && x >= from && x <= to) for (const k of exercise(d, s.exerciseId).main) m.set(k, (m.get(k) ?? 0) + 1); } return [...m].sort((a, b) => b[1] - a[1]); }
 
