@@ -56,4 +56,4 @@ Drawn, but **not in the app**. Write the ones you want. Size: S = small, M = med
 
 `source/fitness.js` has the pages, `ideas.js` the ideas and the whole year, `stretch.js` stretching, `mockup.css` the colours, `shared.js` the numbered badges, and `pages.json` which pages go in which picture.
 
-From the Projects folder, `node mockup-kit/render.mjs Trainer_App` redraws them, or only some with `--only stretch` ([about the kit](../../../mockup-kit/README.md)). To look around in a browser, open `source/mockup.html?page=fit-you`.
+From the Projects folder, `node mockup-kit/render.mjs Trainer_App` redraws them, or only some with `--only stretch`. To look around in a browser, open `source/mockup.html?page=fit-you`.

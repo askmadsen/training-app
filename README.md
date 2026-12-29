@@ -709,16 +709,16 @@ So the two agree on the total, but not on how often. The app only counts the min
 <td align="center" width="50%"><img src="docs/images/then-and-now.png" width="260" alt="Then and now"></td>
 </tr>
 <tr>
-<td valign="top"><b>12.1 Overview</b><br>Sets and kilometres per week, and sets per muscle.</td>
-<td valign="top"><b>12.2 Then and now</b><br>Pick two dates and compare every number.</td>
+<td valign="top"><b>13.1 Overview</b><br>Sets and kilometres per week, and sets per muscle.</td>
+<td valign="top"><b>13.2 Then and now</b><br>Pick two dates and compare every number.</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/images/records-lifting.png" width="260" alt="Lifting records"></td>
 <td align="center"><img src="docs/images/year.png" width="260" alt="Year in review"></td>
 </tr>
 <tr>
-<td valign="top"><b>12.3 Records</b><br>Update by themselves. Every machine has its own record.</td>
-<td valign="top"><b>12.4 Your year</b><br>Can be saved as a picture. The PC shows every day of it (<a href="#167-a-whole-year">16.7</a>).</td>
+<td valign="top"><b>13.3 Records</b><br>Update by themselves. Every machine has its own record.</td>
+<td valign="top"><b>13.4 Your year</b><br>Can be saved as a picture. The PC shows every day of it (<a href="#167-a-whole-year">16.7</a>).</td>
 </tr>
 </table>
 

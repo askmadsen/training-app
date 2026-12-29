@@ -287,7 +287,7 @@ Each run has Garmin's own number, so it is never counted twice. If you correct a
 | On the device | IndexedDB with Dexie | Holds years of runs, works offline |
 | Offline and install | vite-plugin-pwa | Already used and tried in the Japan map |
 | Map behind a route | MapLibre, as in the Japan map | Only when online |
-| Graphs and figure | Own SVG drawings, from the [mockup kit](../mockup-kit/README.md) | Already drawn, small, and follow the style |
+| Graphs and figure | Own SVG drawings, from the mockup kit | Already drawn, small, and follow the style |
 | Connector | A small TypeScript program on each person's own free server | Keeps the key away from the app |
 | Online | GitHub Pages | Free, and only serves the app. No data goes there |
 | Tests | Vitest and Playwright | Rules are tested with made-up histories, pages on phone and PC size |

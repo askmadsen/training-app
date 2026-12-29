@@ -1,6 +1,6 @@
 # TODO: Training app
 
-[← All projects](../TODO.md) · [Guide](README.md) · [How it is built](docs/DEVELOPMENT.md) · [The plan](training-app-plan.md) · [Drawings](docs/mockups/README.md)
+[Guide](README.md) · [How it is built](docs/DEVELOPMENT.md) · [The plan](training-app-plan.md) · [Drawings](docs/mockups/README.md)
 
 Version 1 is built (28 Dec 2026).
 
