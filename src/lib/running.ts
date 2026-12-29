@@ -1,5 +1,5 @@
 /** The rules for running: which runs belong together, what was warm-up and what was intervals, best times, zones and shoes. */
-import { ymd } from './dates';
+import { hms, ymd } from './dates';
 import type { Data, Lap, PartKind, Run, RunKind, Shoe, Track } from './types';
 
 export const HALF = 21097.5, MARATHON = 42195, STANDARD = [1000, 5000, 10000, HALF, MARATHON];
@@ -19,10 +19,17 @@ export function fastest(track: Pick<Track, 't' | 'd'>, dist: number): number | u
 }
 export const bestsOf = (track: Pick<Track, 't' | 'd'>, dists: number[]) => Object.fromEntries(dists.map((x) => [x, fastest(track, x)] as const).filter((x): x is readonly [number, number] => x[1] != null));
 export interface Pb { run: Run; time: number; inside: boolean }
-/** From 3 km, a best time needs a run of that distance (up to 5% longer, as a watch often measures a little more). Nobody goes out to run 1 km, so shorter ones are found inside any run. */
-export const counts = (r: Run, dist: number) => dist < 3000 || r.dist <= dist * 1.05;
-/** A run without a file still counts when it is the distance itself (up to 1% longer) */
-export const timeFor = (r: Run, dist: number): number | undefined => !counts(r, dist) ? undefined : r.best?.[dist] ?? (!r.best && r.dist >= dist && r.dist <= dist * 1.01 ? r.time : undefined);
+/** From 3 km, a best time needs a run of that distance. A watch is not exact, so 2% shorter to 5% longer is still that distance. Nobody goes out to run 1 km, so shorter ones are found inside any run. */
+export const counts = (r: Run, dist: number) => dist < 3000 || (r.dist >= dist * .98 && r.dist <= dist * 1.05);
+/** What the watch showed, at the same pace for exactly this distance */
+const atPace = (r: Run, dist: number, time = r.time) => time * dist / r.dist;
+/** Without a time from the file (no file, or it measured a little short) the whole run is used at its own pace, so a short run never gains from it. */
+export const timeFor = (r: Run, dist: number): number | undefined => !counts(r, dist) ? undefined : r.best?.[dist] ?? (dist >= 3000 ? atPace(r, dist, r.best ? Math.max(r.elapsed, r.time) : r.time) || undefined : !r.best && r.dist >= dist && r.dist <= dist * 1.01 ? r.time : undefined);
+/** Runs of about this distance that look faster than the record on the watch, and why they are not it */
+export function nearly(runs: Run[], dist: number): { run: Run; why: string }[] {
+  const b = pb(runs, dist); if (dist < 3000) return [];
+  return runs.filter((r) => r.time > 0 && r.dist >= dist * .95 && r.dist <= dist * 1.1 && (!b || atPace(r, dist) < b.time - 5)).map((run) => { const t = timeFor(run, dist); return { run, why: t ? `With pauses it took ${hms(t)}` : run.dist < dist ? 'Too short to count' : 'Too long to count' }; }).sort((x, y) => atPace(x.run, dist) - atPace(y.run, dist)).slice(0, 3);
+}
 export function pb(runs: Run[], dist: number, until = Infinity): Pb | undefined { let b: Pb | undefined; for (const run of runs) { if (run.start > until) continue; const time = timeFor(run, dist); if (time && (!b || time < b.time || (time == b.time && run.start < b.run.start))) b = { run, time, inside: run.dist > dist * 1.05 }; } return b; }
 
 // ---------- What was what ----------

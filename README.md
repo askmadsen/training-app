@@ -557,7 +557,8 @@ Every kind of run opens the same way: **an overview first, then the details.** T
 <td width="280" valign="top"><img src="docs/images/records-running.png" width="260" alt="Running records"></td>
 <td valign="top">
 <p><b>Only a run of that distance counts.</b> A 5 km record needs a 5 km run, so a fast 5 km in the middle of 7 km does not count.</p>
-<p>The run may be <b>up to 5% longer</b>, because a watch often measures a little too much. The time is then for the distance itself. Only distances <b>under 3 km</b>, such as 1 km, are found inside longer runs.</p>
+<p>A watch is not exact, so the run may be <b>2% shorter or 5% longer</b>: 9.8 to 10.5 km counts as 10 km. The time is then for the distance itself. A short run gets a little extra time, at its own pace. Only distances <b>under 3 km</b>, such as 1 km, are found inside longer runs.</p>
+<p><b>Pauses count,</b> as in a race. So the record can be slower than the time on the watch. A run that looks faster but is not the record is shown under the graph, with the reason.</p>
 <p><b>Pace at the same pulse</b> shows if you got fitter, because it compares runs that were equally hard.</p>
 </td>
 </tr>
