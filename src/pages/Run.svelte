@@ -10,6 +10,7 @@
   import Stat from '../ui/Stat.svelte';
   import { db } from '../lib/db';
   import { addDays, clock, dayShort, hms, monday, MON, ymd } from '../lib/dates';
+  import { useFor } from '../lib/actions';
   import { go } from '../lib/router.svelte';
   import { distShort, km, look, maxPulse, pace, pb, samePulse, sessions, shoeKm, ZONES } from '../lib/running';
   import { average, kmPerWeek, vo2At } from '../lib/stats';
@@ -28,7 +29,7 @@
 {#if !d.runs.length}
   <Page title="Running"><div style="display:grid;place-items:center;padding:34px 0 10px"><Shoe color="#3f7fe0" w={230} /></div>
     {#if sync.link}<h2 class="c" style="font-size:26px">{sync.busy ? 'Fetching your runs' : sync.error ? 'That did not work' : 'No runs yet'}</h2><p class="soft c">{sync.error?.text ?? (sync.busy ? 'You can use the app meanwhile.' : 'Sync your watch with Garmin Connect, and fetch again.')}</p><button class="btn p" disabled={sync.busy} onclick={() => sync.run()}>Fetch now</button><a class="btn" href="#/sync">Garmin settings</a>
-    {:else}<h2 class="c" style="font-size:26px">Connect your Garmin</h2><p class="soft c">Your runs, routes, pulse and records show up here by themselves. You never type in a run.</p><button class="btn p" onclick={() => go('garmin')}>Connect Garmin</button><button class="btn" onclick={() => { void store.set('use', 'lift'); go('', true); store.say('Running is hidden. Turn it on under ⚙'); }}>I only lift, hide running</button><p class="soft sm c">Your runs are stored on this device, and nobody else can see them.</p>{/if}
+    {:else}<h2 class="c" style="font-size:26px">Connect your Garmin</h2><p class="soft c">Your runs, routes, pulse and records show up here by themselves. You never type in a run.</p><button class="btn p" onclick={() => go('garmin')}>Connect Garmin</button><button class="btn" onclick={() => { void useFor('lift'); go('', true); store.say('Running is hidden. Turn it on under ⚙'); }}>I only lift, hide running</button><p class="soft sm c">Your runs are stored on this device, and nobody else can see them.</p>{/if}
   </Page>
 {:else if store.wide}
   <Page title="Running" {right} wide><div class="cols" style="grid-template-columns:minmax(0,1fr) 460px"><div>

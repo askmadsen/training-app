@@ -10,7 +10,7 @@
   const d = $derived(store.data), s = $derived(store.settings); let day = $state(weekday(store.today)), how = $state<1 | 2 | 0>(1), custom = $state(false), own = $state('');
   const row = $derived(d.weekdays.find((w) => w.id == String(day))), date = $derived.by(() => { const x = addDays(monday(store.today), day); return x < store.today ? addDays(x, 7) : x; }), cur = $derived(how == 0 ? planFor(d, date) : { lift: row?.lift, run: row?.run, stretch: row?.stretch });
   $effect(() => { how = row?.every ?? 1; custom = false; });
-  async function set(c: { lift?: string; run?: string; stretch?: string }) { const v = { ...cur, ...c }; if (how == 0) await store.put('moves', { id: date, ...v }); else await store.put('weekdays', { id: String(day), every: how, from: row?.from ?? store.today, ...v } as WeekDay); }
+  async function set(c: { lift?: string; run?: string; stretch?: string }) { const v = { ...cur, ...c }; if (how == 0) await store.put('moves', { id: date, ...v }); else await store.put('weekdays', { id: String(day), every: how, from: row?.from ?? (how == 2 ? date : store.today), ...v } as WeekDay); }
   const kinds = $derived([...new Set([...RUN_KINDS, ...d.weekdays.map((w) => w.run).filter((x) => !!x), ...(cur.run ? [cur.run] : [])])] as string[]);
 </script>
 {#snippet right()}<button class="btn p s" onclick={() => router.back('week')}>Done</button>{/snippet}

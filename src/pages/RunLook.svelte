@@ -13,8 +13,8 @@
   import type { Run, Track } from '../lib/types';
   interface P { run: Run; from: number; to: number; time: number; dist: number; hr?: number }
   let { parts, whole, climb, middle }: { parts: P[]; whole: Run[]; climb?: number; middle?: Snippet } = $props();
-  let tracks = $state.raw(new Map<string, Track>()); const ids = $derived([...new Set(whole.map((r) => r.id))].join());
-  $effect(() => { const want = ids.split(','); void db.tracks.bulkGet(want).then((l) => { tracks = new Map(l.filter((t) => !!t).map((t) => [t.id, t])); }); });
+  let tracks = $state.raw(new Map<string, Track>()); const ids = $derived([...new Set(whole.map((r) => `${r.id}${r.track ? '' : '?'}`))].join()); // a file that arrives while the page is open is shown at once
+  $effect(() => { const want = ids.split(',').map((x) => x.replace('?', '')); void db.tracks.bulkGet(want).then((l) => { tracks = new Map(l.filter((t) => !!t).map((t) => [t.id, t])); }); });
   const max = $derived(maxPulse(store.data, store.settings.maxHr)), L = $derived(look(parts, tracks, max)), full = $derived(whole.length == parts.length && parts.every((p) => p.from == 0) ? undefined : look(whole.map((run) => ({ run, from: 0, to: run.elapsed + 1, time: run.time, dist: run.dist })), tracks, max));
   const short = $derived(L.dist < 1500), dist = $derived(short ? String(Math.round(L.dist)) : km(L.dist)), info = $derived([L.hr ? `Pulse ${Math.round(L.hr)}${L.maxHr ? `, highest ${L.maxHr}` : ''}` : '', (climb ?? L.climb) != null ? `${Math.round(climb ?? L.climb!)} m climbed` : '', L.cadence ? `${L.cadence} steps/min` : ''].filter(Boolean));
   const paces = $derived(L.splits.map((s) => s.time / s.d * 1000)), slow = $derived(Math.max(...paces)), unit = $derived(L.splits[0]?.d == 100 ? 100 : 1000), hrs = $derived.by(() => { const a = L.hrLine, n = Math.ceil(a.length / 240); if (n < 2) return a; const out: typeof a = []; for (let i = 0; i < a.length; i += n) { const c = a.slice(i, i + n); out.push({ x: c[0]!.x, v: c.reduce((k, p) => k + p.v, 0) / c.length }); } return out; });

@@ -1,13 +1,14 @@
 /** Fetches runs through the user's connector. It can stop at any point and goes on from there next time. */
 import { db, demo } from './db';
 import { addDays, daysBetween, ymd } from './dates';
-import { activities, changed, details, GarminError, giveShoes, health, keepOwn, newCode, ping, tidyUrl, PAGE, type Link } from './garmin';
+import { activities, changed, details, GarminError, giveShoes, health, keepOwn, newCode, ping, shoesFor, tidyUrl, PAGE, type Link } from './garmin';
 import { bestsOf, isRun, STANDARD } from './running';
 import { local, store } from './store.svelte';
 import { calendar } from './week';
 import type { Day, Entry, Run } from './types';
 
-interface State { offset: number; done: boolean; skipped: number; last?: number; days?: string; calendar?: string; can?: boolean }
+type What = 'pulse' | 'vo2' | 'weight';
+interface State { offset: number; done: boolean; skipped: number; last?: number; got?: Partial<Record<What, string>>; calendar?: string; can?: boolean }
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 class Sync {
   link = $state.raw<Link | undefined>(); code = $state(''); state = $state.raw<State>({ offset: 0, done: false, skipped: 0 });
@@ -36,22 +37,32 @@ class Sync {
     while (!this.state.done) { const p = await this.#page(l, Math.max(0, this.state.offset - 5)); await this.#save({ offset: this.state.offset + PAGE - 5, done: p.raw < PAGE, skipped: this.state.skipped + p.other }); await wait(150); }
   }
   async #files(l: Link) {
-    const todo = store.data.runs.filter((r) => !r.track && !r.noFile).sort((a, b) => b.start - a.start); this.left = todo.length;
-    for (const r of todo) { const { run, track } = await details(l, r, store.settings.dists, this.fetcher), now = store.data.runs.find((x) => x.id == r.id); if (track) await db.tracks.put(track); if (now) { const same = now.shoes?.length == 1; await store.put('runs', { ...run, ...own(now), shoes: same ? now.shoes!.map((s) => ({ ...s, dist: run.dist })) : now.shoes }); } this.left--; await wait(120); }
+    const todo = store.data.runs.filter((r) => !r.track && !r.noFile).sort((a, b) => b.start - a.start); this.left = todo.length; let failed = 0;
+    for (const r of todo) {
+      let x: Awaited<ReturnType<typeof details>>;
+      // One run without a file must not keep the others away. When several fail in a row it is Garmin, so stop and say so.
+      try { x = await details(l, r, store.settings.dists, this.fetcher); failed = 0; } catch (e) { if (!(e instanceof GarminError) || e.kind != 'garmin') throw e; if (e.status == 404 || e.status == 410) x = { run: { ...r, noFile: true } }; else if (++failed > 2) throw e; else { this.left--; await wait(120); continue; } }
+      const { run, track } = x, now = store.data.runs.find((y) => y.id == r.id);
+      if (now) { if (track) await db.tracks.put(track); const mine = { ...run, ...own(now) }; await store.put('runs', { ...mine, shoes: byItself(now) ? giveShoes(store.data, { ...mine, shoes: undefined }).shoes : shoesFor(mine, run.dist) }); } this.left--; await wait(120);
+    }
   }
+  /** Each source remembers how far it came, so one that is turned on later also gets its old days, and one that fails does not hold back the others */
   async #health(l: Link) {
-    const u = store.settings.useGarmin, today = store.today, runs = store.data.runs, first = runs.length ? ymd(Math.min(...runs.map((r) => r.start))) : addDays(today, -90); let from = this.state.days ? addDays(this.state.days, -7) : first < addDays(today, -730) ? addDays(today, -730) : first; const days = new Map<string, Day>(), kilos: Record<string, number> = {}; const off = new Set<string>();
-    while (from <= today) { const to = addDays(from, 27) > today ? today : addDays(from, 27);
-      for (const what of ['pulse', 'vo2', 'weight'] as const) { if (off.has(what) || !u[what] || (what == 'weight' && !store.settings.followWeight)) continue; try { const got = await health(l, what, from, to, this.fetcher); for (const [d, v] of Object.entries(got)) if (what == 'weight') kilos[d] = v; else days.set(d, { ...(days.get(d) ?? store.data.days.find((x) => x.id == d) ?? { id: d }), ...(what == 'pulse' ? { restHr: v } : { vo2: v }) }); } catch (e) { if (e instanceof GarminError && e.kind != 'garmin') throw e; off.add(what); } }
-      if (daysBetween(to, today) <= 0) break; from = addDays(to, 1); await wait(120); }
-    const same = (a: Day) => { const b = store.data.days.find((x) => x.id == a.id); return b && b.restHr == a.restHr && b.vo2 == a.vo2; }; await store.put('days', [...days.values()].filter((d) => !same(d)));
-    const typed = new Set(store.data.weights.filter((w) => w.source != 'garmin').map((w) => w.date)); await store.put('weights', Object.entries(kilos).filter(([d, v]) => !typed.has(d) && !store.gone.has(`weights/garmin-${d}`) && store.data.weights.find((w) => w.id == `garmin-${d}`)?.value != v).map(([date, value]): Entry => ({ id: `garmin-${date}`, date, value, at: new Date(`${date}T07:00`).getTime(), source: 'garmin' })));
-    if (!off.size) await this.#save({ days: today });
+    const u = store.settings.useGarmin, today = store.today, runs = store.data.runs, first = runs.length ? ymd(Math.min(...runs.map((r) => r.start))) : addDays(today, -90), oldest = first < addDays(today, -730) ? addDays(today, -730) : first;
+    for (const what of ['pulse', 'vo2', 'weight'] as const) {
+      if (!u[what] || (what == 'weight' && !store.settings.followWeight)) continue; const seen = this.state.got?.[what], got: Record<string, number> = {}; let from = seen ? addDays(seen, -7) : oldest;
+      try { while (from <= today) { const to = addDays(from, 27) > today ? today : addDays(from, 27); Object.assign(got, await health(l, what, from, to, this.fetcher)); if (daysBetween(to, today) <= 0) break; from = addDays(to, 1); await wait(120); } } catch (e) { if (e instanceof GarminError && e.kind != 'garmin') throw e; continue; }
+      if (what == 'weight') { const typed = new Set(store.data.weights.filter((w) => w.source != 'garmin').map((w) => w.date)); await store.put('weights', Object.entries(got).filter(([d, v]) => !typed.has(d) && !store.gone.has(`weights/garmin-${d}`) && store.data.weights.find((w) => w.id == `garmin-${d}`)?.value != v).map(([date, value]): Entry => ({ id: `garmin-${date}`, date, value, at: new Date(`${date}T07:00`).getTime(), source: 'garmin' }))); }
+      else { const key = what == 'pulse' ? 'restHr' : 'vo2', have = new Map(store.data.days.map((x) => [x.id, x])); await store.put('days', Object.entries(got).filter(([d, v]) => have.get(d)?.[key] != v).map(([d, v]): Day => ({ ...have.get(d) ?? { id: d }, [key]: v }))); }
+      await this.#save({ got: { ...this.state.got, [what]: today } });
+    }
   }
   /** Sends the plan to the connector, so a calendar can look at it. Off until the user turns it on. */
-  async pushCalendar(on = true) { const l = this.link; if (!l) return; const s = store.settings, r = await this.fetcher(`${l.url}/calendar`, { method: on ? 'PUT' : 'DELETE', headers: { authorization: `Bearer ${l.code}`, 'content-type': 'text/calendar' }, body: on ? calendar(store.data, store.today, 12, { lift: s.calLift, run: s.calRun, stretch: s.stretch ? s.calStretch : undefined }) : undefined }); if (!r.ok) throw new GarminError('garmin', 'The connector could not keep the calendar'); const { path } = await r.json() as { path?: string }; await this.#save({ calendar: on && path ? `${l.url}${path}` : undefined }); }
+  async pushCalendar(on = true) { const l = this.link; if (!l) return; const s = store.settings, r = await this.fetcher(`${l.url}/calendar`, { method: on ? 'PUT' : 'DELETE', headers: { authorization: `Bearer ${l.code}`, 'content-type': 'text/calendar' }, body: on ? calendar(store.data, store.today, 12, { lift: s.use == 'run' ? undefined : s.calLift, run: s.use == 'lift' ? undefined : s.calRun, stretch: s.stretch ? s.calStretch : undefined }) : undefined }); if (!r.ok) throw new GarminError('garmin', 'The connector could not keep the calendar'); const { path } = await r.json() as { path?: string }; await this.#save({ calendar: on && path ? `${l.url}${path}` : undefined }); }
 }
-const own = (r: Run): Partial<Run> => Object.fromEntries((['kind', 'race', 'part', 'alone', 'joinPrev', 'pause', 'shoes', 'name'] as const).filter((k) => r[k] !== undefined).map((k) => [k, r[k]]));
+const own = (r: Run): Partial<Run> => Object.fromEntries((['kind', 'race', 'part', 'alone', 'joinPrev', 'pause', 'shoes', 'name'] as const).map((k) => [k, r[k]]));
+/** The shoes are still what the app chose before it knew the laps, so it may choose again: now it can see that it was intervals */
+const byItself = (r: Run) => JSON.stringify(giveShoes(store.data, { ...r, shoes: undefined, laps: [] }).shoes) == JSON.stringify(r.shoes);
 export const sync = new Sync();
 /** A distance the user added later: found in the runs that are already here */
-export async function findTimes(dist: number) { if (STANDARD.includes(dist)) return; const out: Run[] = []; for (const r of store.data.runs) { if (!r.track || r.dist < dist || r.best?.[dist]) continue; const k = await db.tracks.get(r.id); if (k) out.push({ ...r, best: { ...r.best, ...bestsOf(k, [dist]) } }); } await store.put('runs', out); }
+export async function findTimes(dist: number) { if (STANDARD.includes(dist)) return; const out = new Map<string, Run['best']>(); for (const r of store.data.runs) { if (!r.track || r.dist < dist * .98 || r.best?.[dist]) continue; const k = await db.tracks.get(r.id); if (k) out.set(r.id, bestsOf(k, [dist])); } await store.put('runs', store.data.runs.filter((r) => out.has(r.id)).map((r) => ({ ...r, best: { ...r.best, ...out.get(r.id) } }))); }

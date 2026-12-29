@@ -1,6 +1,6 @@
 /** My week: a pattern for each weekday, days that were moved, and a calendar file. */
 import { addDays, daysBetween, fromYmd, monday, weekday, ymd } from './dates';
-import type { Data, RunKind, StretchSession } from './types';
+import type { Data, RunKind, Settings, StretchSession } from './types';
 export interface Plan { lift?: string; run?: RunKind; stretch?: string }
 export const RUN_KINDS: RunKind[] = ['Easy run', 'Long run', 'Intervals', 'Race'];
 /** What is planned on a day. A moved day wins over the pattern. */
@@ -9,14 +9,15 @@ export function planFor(d: Data, date: string): Plan {
   const w = d.weekdays.find((x) => x.id == String(weekday(date))); if (!w || date < monday(w.from)) return {}; if (w.every == 2 && Math.round(daysBetween(monday(w.from), monday(date)) / 7) % 2) return {}; return { lift: w.lift, run: w.run, stretch: w.stretch };
 }
 export interface PlannedDay { date: string; lift?: { id: string; name: string; done: boolean }; run?: { kind: RunKind; done: boolean }; stretch?: { id: string; name: string; done: boolean }; stretched: StretchSession[]; workouts: string[]; runs: string[]; dist: number; sets: number }
-export function dayOf(d: Data, date: string): PlannedDay {
-  const p = planFor(d, date), ws = d.workouts.filter((w) => w.end && ymd(w.start) == date), rs = d.runs.filter((r) => ymd(r.start) == date), t = d.trainings.find((x) => x.id == p.lift), q = d.routines.find((x) => x.id == p.stretch), stretched = d.sessions.filter((x) => x.end && ymd(x.start) == date);
+/** s: what is switched off in the settings is not shown, but kept for when it is switched on again */
+export function dayOf(d: Data, date: string, s?: Pick<Settings, 'use' | 'stretch'>): PlannedDay {
+  const all = planFor(d, date), p: Plan = { lift: s?.use == 'run' ? undefined : all.lift, run: s?.use == 'lift' ? undefined : all.run, stretch: s?.stretch === false ? undefined : all.stretch }, ws = d.workouts.filter((w) => w.end && ymd(w.start) == date), rs = d.runs.filter((r) => ymd(r.start) == date), t = d.trainings.find((x) => x.id == p.lift), q = d.routines.find((x) => x.id == p.stretch), stretched = d.sessions.filter((x) => x.end && ymd(x.start) == date);
   return { date, lift: t && { id: t.id, name: t.name, done: ws.some((w) => w.trainingId == t.id) }, run: p.run ? { kind: p.run, done: rs.length > 0 } : undefined, stretch: q && { id: q.id, name: q.name, done: stretched.length > 0 }, stretched, workouts: ws.map((w) => w.id), runs: rs.map((r) => r.id), dist: rs.reduce((n, r) => n + r.dist, 0), sets: d.sets.filter((s) => ws.some((w) => w.id == s.workoutId)).length };
 }
 export const someDone = (x: PlannedDay) => x.workouts.length + x.runs.length + x.stretched.length > 0;
 /** Something was done, and when more than one thing was planned, all of them */
 export const allDone = (x: PlannedDay) => { const plan = [x.lift && x.workouts.length, x.run && x.runs.length, x.stretch && x.stretched.length].filter((n) => n !== undefined); return someDone(x) && (plan.length < 2 || plan.every((n) => n)); };
-export const weekOf = (d: Data, date: string) => { const m = monday(date); return Array.from({ length: 7 }, (_, i) => dayOf(d, addDays(m, i))); };
+export const weekOf = (d: Data, date: string, s?: Pick<Settings, 'use' | 'stretch'>) => { const m = monday(date); return Array.from({ length: 7 }, (_, i) => dayOf(d, addDays(m, i), s)); };
 /** Moving a day only changes those two days. What was on the other day is swapped back. */
 export function moveDay(d: Data, from: string, to: string): { id: string; lift?: string; run?: RunKind; stretch?: string }[] { const a = planFor(d, from), b = planFor(d, to); return [{ id: to, ...a }, { id: from, ...b }]; }
 

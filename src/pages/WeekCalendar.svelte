@@ -2,7 +2,7 @@
   import Page from '../ui/Page.svelte';
   import Seg from '../ui/Seg.svelte';
   import Switch from '../ui/Switch.svelte';
-  import { share } from './files';
+  import { copy, share } from './files';
   import { store } from '../lib/store.svelte';
   import { sync } from '../lib/sync.svelte';
   import { calendar } from '../lib/week';
@@ -18,6 +18,6 @@
   <div><span class="lab">How far ahead</span><Seg label="How far ahead" options={[[4, '4 weeks'], [12, '12 weeks']]} bind:value={weeks} /></div>
   <button class="btn p" disabled={!store.data.weekdays.length && !store.data.moves.length} onclick={file}>Add to my calendar</button>
   <p class="soft sm">This copies the plan once. Changed it? Add it again: the same days are replaced in most calendars.</p>
-  {#if sync.canCalendar || sync.state.calendar}<div class="card"><Switch on={!!sync.state.calendar} label="Keep it up to date" text={busy ? 'One moment' : 'Your calendar follows your plan by itself'} onchange={live} />{#if sync.state.calendar}<p class="soft sm" style="margin:8px 0">Add this address as a calendar subscription. Anyone who has it can see your plan.</p><button class="btn s" onclick={async () => { await navigator.clipboard.writeText(sync.state.calendar!); store.say('Copied'); }}>Copy the address</button>{/if}</div>{/if}
+  {#if sync.canCalendar || sync.state.calendar}<div class="card"><Switch on={!!sync.state.calendar} label="Keep it up to date" text={busy ? 'One moment' : 'Your calendar follows your plan by itself'} onchange={live} />{#if sync.state.calendar}<p class="soft sm" style="margin:8px 0">Add this address as a calendar subscription. Anyone who has it can see your plan.</p><button class="btn s" onclick={() => copy(sync.state.calendar!)}>Copy the address</button>{/if}</div>{/if}
   <div class="y"><b>Only from here to there</b><p class="soft sm">The app cannot see your appointments.</p></div>
 </Page>

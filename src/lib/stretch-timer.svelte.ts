@@ -10,7 +10,8 @@ class StretchTimer {
   turn = $state.raw<Turn | undefined>();
   session = $derived(activeStretch(store.data));
   async load() { const t = await local.get<Turn>('stretch'); if (t && store.data.sessions.some((s) => s.id == t.sessionId && !s.end)) this.turn = t.left == null && t.until < Date.now() ? { ...t, left: t.total } : t; }
-  #set(t?: Turn) { this.turn = t; if (t) void local.set('stretch', t); else void local.del('stretch'); }
+  #at = 0;
+  #set(t?: Turn) { if (t?.phase != this.turn?.phase || t?.i != this.turn?.i || t?.side != this.turn?.side || t?.n != this.turn?.n) this.#at = Date.now(); this.turn = t; if (t) void local.set('stretch', t); else void local.del('stretch'); }
   left(now: number) { const t = this.turn; return t ? Math.max(0, t.left ?? (t.until - now) / 1000) : 0; }
   async begin(name: string, items: RoutineItem[], routineId?: string) { const old = this.session; if (old) await this.finish(old); const s: StretchSession = { id: newId(), name, routineId, start: Date.now(), items }; await store.put('sessions', s); void navigator.storage?.persist?.(); return s; }
   async start(r: Routine) { await this.begin(r.name, r.items, r.id); go('stretching'); }
@@ -25,8 +26,8 @@ class StretchTimer {
   /** Stops without losing anything that was held */
   async stop() { const t = this.turn, s = this.session; if (t?.phase == 'hold' && s) await this.#save(s, t, t.total - this.left(Date.now())); this.#set(); }
   async #save(s: StretchSession, t: Turn, time: number) { if (time < 5) return; const it = s.items[t.i]!; await store.put('holds', { id: newId(), sessionId: s.id, stretchId: it.stretchId, side: t.side, n: t.n, time: Math.round(time), at: Date.now() }); }
-  /** Skip: what was held so far still counts */
-  async skip() { const t = this.turn, s = this.session; if (!t || !s) return; const time = t.phase == 'hold' ? t.total - this.left(Date.now()) : 0; this.#set({ ...t, left: 0 }); await this.#save(s, t, time); await this.#next(s, t); }
+  /** Skip: what was held so far still counts. A quick double tap must not skip two, or the hold that just started. */
+  async skip() { const t = this.turn, s = this.session; if (!t || !s || this.#busy || Math.abs(Date.now() - this.#at) < 400) return; const time = t.phase == 'hold' ? t.total - this.left(Date.now()) : 0; this.#busy = true; try { this.#set({ ...t, left: 0 }); await this.#save(s, t, time); await this.#next(s, t); } finally { this.#busy = false; } }
   async #next(s: StretchSession, t: Turn) {
     let p = after(store.data, s, t);
     // Something of this stretch was skipped, so do not come back to it by itself

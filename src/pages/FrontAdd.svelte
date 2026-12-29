@@ -2,13 +2,14 @@
   import Page from '../ui/Page.svelte';
   import { blockName } from './blocks';
   import { MUSCLES, muscleName } from '../lib/body';
+  import { once } from '../lib/actions';
   import { go, router } from '../lib/router.svelte';
   import { newId, store } from '../lib/store.svelte';
   import type { Block, BlockKind } from '../lib/types';
   const key = $derived(store.wide ? 'pc' as const : 'phone' as const), s = $derived(store.settings), d = $derived(store.data); let open = $state(''), name = $state(''), unit = $state('cm'), race = $state({ name: store.settings.race?.name ?? '', date: store.settings.race?.date ?? '' });
   const has = (kind: BlockKind) => s[key].some((b) => b.kind == kind && b.on);
   async function add(b: Block, back = true) { const l = s[key].filter((x) => x.kind != b.kind || x.ref != b.ref); await store.set(key, [...l, b]); if (back) router.back('front'); }
-  const own = async () => { const n = name.trim(); if (!n) return; const id = newId(); await store.put('numbers', { id, name: n, unit: unit.trim(), inThen: true }); await add({ kind: 'own', ref: id, on: true }, false); go(`number/${id}`, true); };
+  const own = once(async () => { const n = name.trim(); if (!n) return; const id = newId(); await store.put('numbers', { id, name: n, unit: unit.trim(), inThen: true }); await add({ kind: 'own', ref: id, on: true }, false); go(`number/${id}`, true); });
   const kinds = $derived((['longest', 'week', 'myweek', ...(s.use == 'lift' ? [] : ['km', 'pulse', 'shoes']), 'then', ...(s.followWeight ? ['weight'] : []), ...(s.stretch ? ['stretch'] : [])] as BlockKind[]).filter((k) => !has(k)));
 </script>
 <Page title="Add to my page" back="front">

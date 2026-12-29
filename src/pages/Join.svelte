@@ -1,7 +1,7 @@
 <script lang="ts">
   import Opt from '../ui/Opt.svelte';
   import Page from '../ui/Page.svelte';
-  import { joinExercises } from '../lib/actions';
+  import { joinExercises, once } from '../lib/actions';
   import { alike, allExercises, search } from '../lib/exercises';
   import { exercise, history, setsFor } from '../lib/lifting';
   import { short, ymd } from '../lib/dates';
@@ -9,7 +9,7 @@
   import { store } from '../lib/store.svelte';
   let { id }: { id: string } = $props(); let other = $state<string>(), keep = $state<string>(), q = $state(''); const d = $derived(store.data), a = $derived(exercise(d, id)), b = $derived(other ? exercise(d, other) : undefined), kept = $derived(keep ?? (b && setsFor(d, b.id).length > setsFor(d, a.id).length ? b.id : id)), info = (x: string) => { const h = history(d, x); return h.length ? `${h.length} ${h.length == 1 ? 'workout' : 'workouts'} since ${short(ymd(h.at(-1)!.workout.start))}` : 'Not used yet'; };
   const list = $derived((q ? search(q, allExercises(d.exercises)) : allExercises(d.exercises).toSorted((x, y) => alike(y.name, a.name) + (setsFor(d, y.id).length ? .3 : 0) - alike(x.name, a.name) - (setsFor(d, x.id).length ? .3 : 0))).filter((x) => x.id != id).slice(0, 8));
-  async function join() { const stay = kept, away = stay == id ? other! : id; await joinExercises(stay, away); store.say('They are one exercise now'); go(`progress/${stay}`, true); }
+  const join = once(async () => { const stay = kept, away = stay == id ? other! : id; await joinExercises(stay, away); store.say('They are one exercise now'); go(`progress/${stay}`, true); });
 </script>
 {#snippet foot()}{#if b}<button class="btn" onclick={() => { other = undefined; keep = undefined; }}>Another</button><button class="btn p" onclick={join}>Join</button>{/if}{/snippet}
 <Page title="Join two exercises" back="ex/{id}" {foot}>

@@ -6,6 +6,7 @@
   import Pose from '../ui/Pose.svelte';
   import StretchKey from '../ui/StretchKey.svelte';
   import { ago, dayShort, daysAgo, ymd } from '../lib/dates';
+  import { once } from '../lib/actions';
   import { go } from '../lib/router.svelte';
   import { newId, store } from '../lib/store.svelte';
   import { timer } from '../lib/stretch-timer.svelte';
@@ -15,8 +16,8 @@
   const d = $derived(store.data), s = $derived(store.settings), list = $derived(d.routines.toSorted((a, b) => a.order - b.order)), done = $derived(finishedStretches(d)), rows = $derived(thisWeek(d, store.today)), ws = $derived(weeks(8, store.today)), open = $derived(timer.session);
   const last = (r: Routine) => { const x = done.find((y) => y.routineId == r.id); return x ? ago(daysAgo(x.start, store.now)) : 'not done yet'; };
   const order = () => Math.max(-1, ...list.map((x) => x.order)) + 1;
-  async function create() { const r: Routine = { id: newId(), name: list.length ? `Routine ${list.length + 1}` : 'My routine', items: [], order: order() }; await store.put('routines', r); go(`routine/${r.id}`); }
-  const readyMade = () => store.put('routines', { ...READY_MADE, id: newId(), order: order() });
+  const create = once(async () => { const r: Routine = { id: newId(), name: list.length ? `Routine ${list.length + 1}` : 'My routine', items: [], order: order() }; await store.put('routines', r); go(`routine/${r.id}`); });
+  const readyMade = once(() => store.put('routines', { ...READY_MADE, id: newId(), order: order() }));
 </script>
 {#snippet right()}<button class="btn s" onclick={() => go('stretch-settings')}>Settings</button>{/snippet}
 {#snippet routines()}

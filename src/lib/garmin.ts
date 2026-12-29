@@ -3,7 +3,7 @@ import { bestsOf, defaultShoe, isRun, session, STANDARD } from './running';
 import { readFit } from './fit';
 import type { Data, Run, Track } from './types';
 export interface Link { url: string; code: string }
-export class GarminError extends Error { constructor(public kind: 'offline' | 'code' | 'key' | 'busy' | 'garmin' | 'address', message: string) { super(message); } }
+export class GarminError extends Error { constructor(public kind: 'offline' | 'code' | 'key' | 'busy' | 'garmin' | 'address', message: string, public status = 0) { super(message); } }
 
 export function tidyUrl(s: string): string { let u = s.trim().replace(/\/+$/, ''); if (!u) throw new GarminError('address', 'Paste the address first'); if (!/^https?:\/\//.test(u)) u = `https://${u}`; let x: URL; try { x = new URL(u); } catch { throw new GarminError('address', 'That is not an address'); } if (x.protocol == 'http:' && !['localhost', '127.0.0.1'].includes(x.hostname)) throw new GarminError('address', 'The address must start with https://'); return x.origin; }
 /** A code that cannot be guessed: 20 characters without the ones that look alike */
@@ -18,7 +18,7 @@ async function ask(l: Link, path: string, f: typeof fetch = fetch): Promise<Resp
   if (why == 'key' || why == 'garmin' && (r.status == 401 || r.status == 403)) throw new GarminError('key', 'Garmin does not accept the key. It may have run out. Make a new one, and put it in your connector');
   if (r.status == 429) throw new GarminError('busy', 'Garmin asks for a break. Try again in a while');
   if (r.status == 404 && !why) throw new GarminError('address', 'There is no connector at this address');
-  throw new GarminError('garmin', `Garmin answered with error ${r.status}`);
+  throw new GarminError('garmin', `Garmin answered with error ${r.status}`, r.status);
 }
 const json = async (l: Link, path: string, f?: typeof fetch): Promise<unknown> => { const r = await ask(l, path, f), t = await r.text(); if (!t.trim()) return null; try { return JSON.parse(t); } catch { throw new GarminError('garmin', 'Garmin answered with something the app cannot read'); } };
 export const ping = async (l: Link, f?: typeof fetch) => { const j = await json(l, '/ping', f) as { connector?: number } | null; if (!j?.connector) throw new GarminError('address', 'There is no connector at this address'); return j as { connector: number; calendar?: boolean }; };
@@ -53,8 +53,10 @@ export async function details(l: Link, run: Run, dists: number[], f?: typeof fet
   const track: Track = { id: run.id, ...x.track }, dist = run.dist || x.dist; return { track, run: { ...run, dist, time: run.time || x.time, elapsed: Math.max(x.elapsed, run.elapsed || 0), climb: run.climb ?? x.climb, hr: run.hr ?? x.hr, maxHr: run.maxHr ?? x.maxHr, cadence: run.cadence ?? x.cadence, laps: x.laps, track: track.t.length > 1, noFile: false, best: bestsOf(track, [...new Set([...STANDARD, ...dists])]) } };
 }
 export const health = async (l: Link, what: 'pulse' | 'vo2' | 'weight', from: string, to: string, f?: typeof fetch) => { const j = await json(l, `/${what}?from=${from}&to=${to}`, f); return what == 'weight' ? readWeights(j) : readDays(j, what == 'pulse' ? PULSE : VO2); };
-/** A corrected run keeps what the user set in the app */
-export const keepOwn = (fresh: Run, old?: Run): Run => old ? { ...old, ...Object.fromEntries(Object.entries(fresh).filter(([k, v]) => v !== undefined && !['laps', 'race'].includes(k))) as Run, race: old.race ?? fresh.race, laps: old.laps, updatedAt: old.updatedAt } : fresh;
+/** The shoes follow when a run turns out longer or shorter. Two pairs keep their shares. */
+export const shoesFor = (r: Run, dist: number) => { const l = r.shoes, sum = l?.reduce((n, x) => n + x.dist, 0) ?? 0; return !l?.length || Math.abs(sum - dist) < .5 ? l : l.length == 1 ? [{ ...l[0]!, dist }] : sum > 0 ? l.map((x) => ({ ...x, dist: x.dist * dist / sum })) : l; };
+/** A corrected run keeps what the user set in the app, and what only the file knew */
+export const keepOwn = (fresh: Run, old?: Run): Run => { if (!old) return fresh; const x: Run = { ...old, ...Object.fromEntries(Object.entries(fresh).filter(([k, v]) => v !== undefined && !(v === 0 && ['dist', 'time', 'elapsed'].includes(k)) && !['laps', 'race'].includes(k))) as Run, race: old.race ?? fresh.race, laps: old.laps, updatedAt: old.updatedAt }; return x.shoes ? { ...x, shoes: shoesFor(x, x.dist) } : x; };
 export const changed = (a: Run, b: Run) => a.start != b.start || Math.abs(a.dist - b.dist) > 1 || Math.abs(a.time - b.time) > 1 || a.name != b.name || a.type != b.type;
 export const giveShoes = (d: Data, r: Run): Run => { if (r.shoes) return r; const k = session([r]).kind, shoe = defaultShoe(d, /trail/i.test(r.type) && d.shoes.some((x) => !x.retired && x.for.includes('Trail')) ? 'Trail' : k); return shoe ? { ...r, shoes: [{ shoeId: shoe.id, dist: r.dist }] } : r; };
 

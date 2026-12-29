@@ -2,7 +2,7 @@
 import { db, demo } from './db';
 import { ymd } from './dates';
 import { join, type Backup } from './backup';
-import { DEFAULTS } from './defaults';
+import { DEFAULTS, onlyOnce } from './defaults';
 import { TABLES, emptyData, type Data, type Row, type Settings, type TableName } from './types';
 
 export const newId = () => crypto.randomUUID();
@@ -15,7 +15,7 @@ class Store {
   toast = $state.raw<Toast | undefined>();
   wide = $state(false);
   today = $derived(ymd(this.now));
-  settings = $derived.by<Settings>(() => ({ ...DEFAULTS, ...Object.fromEntries(this.data.settings.map((r) => [r.id, r.value])) }));
+  settings = $derived.by<Settings>(() => { const s: Settings = { ...DEFAULTS, ...Object.fromEntries(this.data.settings.map((r) => [r.id, r.value])) }; return { ...s, phone: onlyOnce(s.phone), pc: onlyOnce(s.pc) }; });
   /** The rest after a set. Kept on the device, so it goes on when the app was closed. */
   rest = $state.raw<{ until: number; total: number; next: string; text: string; last?: string } | undefined>();
   /** The rest has ended, and the next set is not saved yet */
@@ -29,7 +29,7 @@ class Store {
   #others = typeof BroadcastChannel == 'undefined' ? undefined : new BroadcastChannel(`fitness${demo ? '-demo' : ''}`);
 
   async load() {
-    const all = await Promise.all(TABLES.map((t) => db.rows(t).toArray())), d = emptyData();
+    const all = await Promise.all(TABLES.map((t) => db.rows(t).toArray())), d = emptyData(); this.gone = new Map(); // a row that came back in another window is not gone any more
     TABLES.forEach((t, i) => { const rows = all[i]!; (d as unknown as Record<string, Row[]>)[t] = rows.filter((r) => !r.deleted); for (const r of rows) if (r.deleted) this.gone.set(`${t}/${r.id}`, r); });
     this.data = d; await this.#findGyms(); const r = await local.get<NonNullable<typeof this.rest>>('rest'); if (r && r.until > Date.now()) this.rest = r; this.ready = true;
   }
@@ -57,6 +57,12 @@ class Store {
   async #write(go: () => Promise<unknown>) { try { await go(); this.#others?.postMessage(1); } catch (e) { console.error(e); this.toast = { text: 'This could not be saved. Is the device full?', bad: true }; } }
   say(text: string, undo?: () => void) { clearTimeout(this.#timer); this.toast = { text, undo }; this.#timer = setTimeout(() => { this.toast = undefined; }, undo ? 8000 : 4000); }
 
+  /** Two devices can both be in the middle of something. Only the newest goes on, and the others end with their last set, so nothing is hidden. */
+  async #oneOpen() {
+    const end = <T extends { start: number; end?: number }>(l: T[], last: (x: T) => number[]) => l.filter((x) => !x.end).sort((a, b) => b.start - a.start).slice(1).map((x) => ({ ...x, end: Math.max(x.start + 1, ...last(x)) }));
+    await this.put('workouts', end(this.data.workouts, (w) => this.data.sets.filter((s) => s.workoutId == w.id).map((s) => s.at))); await this.put('sessions', end(this.data.sessions, (x) => this.data.holds.filter((h) => h.sessionId == x.id).map((h) => h.at)));
+  }
+
   // ---------- Backup ----------
   async backup(): Promise<Backup> { const data: Backup['data'] = {}; for (const t of TABLES) data[t] = await db.rows(t).toArray(); return { app: 'fitness-app', version: 1, saved: Date.now(), data, tracks: await db.tracks.toArray() }; }
   /** Joins a backup with what is here. Returns how many rows were new or newer. */
@@ -66,7 +72,7 @@ class Store {
       for (const t of TABLES) { const theirs = b.data[t]; if (!theirs?.length) continue; const mine = await db.rows(t).toArray(), have = new Set(mine), out = t == 'settings' && fresh ? join([], theirs) : join(mine, theirs), add = out.filter((r) => !have.has(r)); n += add.length; await db.rows(t).bulkPut(add); }
       if (b.tracks.length) { const have = new Set(await db.tracks.toCollection().primaryKeys()); await db.tracks.bulkPut(b.tracks.filter((k) => !have.has(k.id))); }
     });
-    this.gone.clear(); await this.load(); this.#others?.postMessage(1); return n;
+    await this.load(); await this.#oneOpen(); this.#others?.postMessage(1); return n;
   }
 }
 export const store = new Store();

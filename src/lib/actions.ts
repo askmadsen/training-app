@@ -3,8 +3,11 @@ import { newId, store } from './store.svelte';
 import { go } from './router.svelte';
 import { active, exercise, itemsFor, machineFor, moreWeight, planState, planWeights, setsOf } from './lifting';
 import { alike, slug } from './exercises';
-import type { Exercise, Machine, SetRow, Training, Unit, Workout, WorkoutItem } from './types.all';
+import { startPage } from './defaults';
+import type { Exercise, Machine, SetRow, Settings, Training, Unit, Workout, WorkoutItem } from './types.all';
 
+/** What the app is used for. The front pages follow, unless the user made their own. */
+export async function useFor(v: Settings['use']) { const s = store.settings, was = s.use, same = (a: unknown, b: unknown) => JSON.stringify(a) == JSON.stringify(b); for (const [k, pc] of [['phone', false], ['pc', true]] as const) if (same(s[k], startPage(was, pc))) await store.set(k, startPage(v, pc)); await store.set('use', v); }
 export const gymNow = () => store.settings.gymId && store.data.gyms.some((g) => g.id == store.settings.gymId) ? store.settings.gymId : store.data.gyms[0]?.id;
 /** A button that makes something: a quick double tap must not make two */
 export function once<A extends unknown[]>(f: (...a: A) => Promise<unknown>) { let busy = false; return async (...a: A) => { if (busy) return; busy = true; try { await f(...a); } finally { busy = false; } }; }

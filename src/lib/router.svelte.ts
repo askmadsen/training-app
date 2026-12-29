@@ -1,6 +1,7 @@
 /** Pages have addresses such as #/log/2, so the phone's back button works. */
 interface Route { name: string; args: string[]; query: URLSearchParams; key: number }
-const read = (key = 0): Route => { const [p = '', q = ''] = location.hash.replace(/^#\/?/, '').split('?'), [name = '', ...args] = p.split('/').map(decodeURIComponent); return { name, args, query: new URLSearchParams(q), key }; };
+const plain = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
+const read = (key = 0): Route => { const [p = '', q = ''] = location.hash.replace(/^#\/?/, '').split('?'), [name = '', ...args] = p.split('/').map(plain); return { name, args, query: new URLSearchParams(q), key }; };
 class Router {
   route = $state.raw<Route>(read());
   #depth = 0; #top: Record<number, number> = {}; #n = 0;

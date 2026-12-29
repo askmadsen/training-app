@@ -5,6 +5,7 @@
   import Switch from '../ui/Switch.svelte';
   import { onFront } from '../lib/body';
   import { POSES } from '../lib/poses';
+  import { once } from '../lib/actions';
   import { router } from '../lib/router.svelte';
   import { newId, store } from '../lib/store.svelte';
   import { timer } from '../lib/stretch-timer.svelte';
@@ -19,11 +20,11 @@
   const flip = (m: StretchMuscle) => { f.main = f.main.includes(m) ? f.main.filter((x) => x != m) : [...f.main, m]; };
   /** Made small before it is saved, so backups stay small */
   async function photo(file?: File) { if (!file) return; try { const b = await createImageBitmap(file), k = Math.min(1, 640 / b.width), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height); f.photo = c.toDataURL('image/jpeg', .8); } catch { store.say('This picture could not be read'); } if (input) input.value = ''; }
-  async function save() {
+  const save = once(async () => {
     const row: Stretch = { ...$state.snapshot(f), name: f.name.trim(), how: f.how?.trim(), id: old?.id ?? newId(), own: old ? old.own : true }; await store.put('stretches', row);
     if (!old && to[0] == 'routine') { const r = store.data.routines.find((x) => x.id == to[1]); if (r) await store.put('routines', { ...r, items: [...r.items, { stretchId: row.id, hold: 60, sets: 1 }] }); }
     if (!old && to[0] == 'one') return timer.one(row.id); router.back('stretches');
-  }
+  });
   async function del() { const x = old!, inUse = store.data.routines.filter((r) => r.items.some((i) => i.stretchId == x.id)); if (store.data.holds.some((h) => h.stretchId == x.id)) return store.say('You have used it, so it stays. Take it out of your routines instead'); router.back('stretches'); await store.put('routines', inUse.map((r) => ({ ...r, items: r.items.filter((i) => i.stretchId != x.id) }))); await store.remove({ stretches: [x.id] }, `${x.name} removed`, () => void store.put('routines', inUse)); }
 </script>
 {#snippet right()}<button class="btn p s" disabled={!ok} onclick={save}>Save</button>{/snippet}

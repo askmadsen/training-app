@@ -599,7 +599,7 @@ Every kind of run opens the same way: **an overview first, then the details.** T
 
 New runs go to the **default pair** by themselves. If you ran in another pair, change it on the run, or *last used* will be wrong.
 
-Old pairs are **retired**, not deleted, so their kilometres stay.
+Old pairs are **retired**, not deleted, so their kilometres stay. Retire the default pair, and the one you used last takes over.
 
 ---
 
@@ -879,7 +879,7 @@ Used way B? Then you can also write the new key in `.dev.vars` and run the last 
 <td width="280" valign="top"><img src="docs/images/sync.png" width="260" alt="Runs and sync"></td>
 <td valign="top">
 <p>New runs are fetched when you open the app. Without internet everything else works, and the runs come later.</p>
-<p>Choose what to use from Garmin: runs, resting pulse, VO2 max and weight.</p>
+<p>Choose what to use from Garmin: runs, resting pulse, VO2 max and weight. Turn one on later, and its old days come too.</p>
 </td>
 </tr>
 </table>
