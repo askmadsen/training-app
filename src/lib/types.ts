@@ -58,7 +58,7 @@ export interface Settings {
   started: boolean; use: 'both' | 'lift' | 'run'; height: number; female: boolean; hair: 'short' | 'long' | 'none'; hairColor: string;
   followWeight: boolean; weightGoal?: number; rest: number; sound: boolean; more: MoreRule; lifts: LiftShow[]; dists: number[]; gymId?: string;
   phone: Block[]; pc: Block[]; race?: { name: string; date: string }; gap: number; maxHr?: number; backupReminder: boolean; lastBackup?: number;
-  snooze: Record<string, number>; calLift: string; calRun: string; calStretch: string; stretch: boolean; stretchGoal: number; ready: number; autoNext: boolean; useGarmin: { runs: boolean; pulse: boolean; vo2: boolean; weight: boolean };
+  snooze: Record<string, number>; calLift: string; calRun: string; calStretch: string; stretch: boolean; stretchGoal: number; noBar: StretchMuscle[]; ready: number; autoNext: boolean; useGarmin: { runs: boolean; pulse: boolean; vo2: boolean; weight: boolean };
 }
 export interface SettingRow extends Row { value: unknown }
 

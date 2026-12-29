@@ -645,6 +645,8 @@ At the top is **your stretching figure**. Further down, **every muscle has a bar
 | **Double** | 10 |
 | **Triple or more** | 15 |
 
+**Not interested in every muscle?** Tap **Choose** on the graph, and tap the muscles you want to show or hide. Your minutes are still counted for all of them.
+
 The lines on the bars are the goal, double and triple. Everything starts again on Monday. Below are your routines, each with a **Start** button.
 
 **First time?** Tap **Use the ready-made one**: nine stretches for legs and hips. The time is written in two parts: the stretching itself, and the whole time with 10 seconds to get ready for each side. The page shows a drawing of each one. Change it as you like.
