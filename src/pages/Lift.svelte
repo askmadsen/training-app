@@ -14,7 +14,7 @@
 </script>
 {#snippet right()}{#if d.gyms.length > 1}<label class="pill"><select aria-label="Gym" value={gymNow()} onchange={(e) => store.set('gymId', e.currentTarget.value)}>{#each d.gyms as g}<option value={g.id}>{g.name}</option>{/each}</select></label>{/if}{/snippet}
 {#snippet trainings()}
-  {#each list as t (t.id)}<div class="card row"><a class="grow" href="#/training/{t.id}"><b style="font-size:19px">{t.name}</b><br><span class="soft sm">{last(t)}<br>{t.items.map((i) => exercise(d, i.exerciseId).name).join(', ') || 'No exercises yet'}</span></a><button class="btn p s" disabled={!t.items.length} aria-label="Start {t.name}" onclick={() => startTraining(t)}>Start</button></div>{/each}
+  {#each list as t (t.id)}<div class="card row"><a class="grow" href="#/training/{t.id}"><b style="font-size:19px">{t.name}</b><br><span class="soft sm">{last(t)}<br>{t.items.map((i) => exercise(d, i.exerciseId).name).join(', ') || 'No exercises yet'}</span></a><button class="btn p s" disabled={!t.items.length && !t.free} aria-label="Start {t.name}" onclick={() => startTraining(t)}>Start</button></div>{/each}
   {#if !list.length}<div class="y"><b>Start any way you like</b><p class="soft sm">Tap <b>Empty workout</b> and add exercises as you go. Afterwards you can save it as a training. Or make a training first.</p></div>{/if}
   <div class="row"><button class={['btn s grow', !list.length && 'p']} onclick={startEmpty}>Empty workout</button><button class="btn s grow" onclick={create}>+ Training</button></div>
 {/snippet}

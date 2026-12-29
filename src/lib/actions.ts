@@ -22,7 +22,10 @@ export async function swapIn(w: Workout, i: number, id: string, always: boolean,
 /** Finishes a workout. One without sets leaves nothing behind. Forgotten for hours? Then it ended with its last set. */
 export async function finish(w: Workout): Promise<boolean> {
   const sets = setsOf(store.data, w.id); store.stopRest(); if (!sets.length) { await store.remove({ workouts: [w.id] }); return false; }
-  const last = Math.max(...sets.map((s) => s.at)); await store.put('workouts', { ...w, end: Date.now() - last > 2 * 36e5 ? last : Date.now() }); return true;
+  const last = Math.max(...sets.map((s) => s.at)); await store.put('workouts', { ...w, end: Date.now() - last > 2 * 36e5 ? last : Date.now() });
+  const t = store.data.trainings.find((x) => x.id == w.trainingId), fresh = t?.free ? w.items.filter((i) => !t.items.some((x) => x.exerciseId == i.exerciseId) && sets.some((s) => s.exerciseId == i.exerciseId)) : [];
+  if (t && fresh.length) await store.put('trainings', { ...t, items: [...t.items, ...fresh.map((i) => ({ exerciseId: i.exerciseId, machineId: i.machineId, goal: sets.filter((s) => s.exerciseId == i.exerciseId).map((s) => s.reps) }))] });
+  return true;
 }
 async function begin(name: string, items: WorkoutItem[], trainingId?: string): Promise<Workout> {
   const old = active(store.data); if (old && await finish(old)) store.say(`${old.name} was finished`);
@@ -34,7 +37,8 @@ export const startEmpty = async () => { await begin('Workout', []); go('workout'
 /** Starts a training. When its rep plan is due, that is asked first. */
 export async function startTraining(t: Training) {
   if (planState(store.data, t, Date.now())?.due) { if (!t.plan!.auto) return go(`planask/${t.id}`); return startStep(t); }
-  toFirst(await begin(t.name, itemsFor(store.data, t, gymNow()), t.id));
+  const w = await begin(t.name, itemsFor(store.data, t, gymNow()), t.id); if (!t.free) return toFirst(w);
+  go('workout'); if (!w.items.length) go('pick/workout'); // nothing is fixed, so you choose what to start with
 }
 export const startSame = async (t: Training) => toFirst(await begin(t.name, itemsFor(store.data, t, gymNow()), t.id), true);
 /** The next step of a rep plan, with new weights filled in */
@@ -75,4 +79,5 @@ export async function joinExercises(keep: string, away: string) {
 }
 /** Exercises for the same main muscles: the ones already used first */
 export const swaps = (id: string, all: Exercise[]) => { const e = exercise(store.data, id), used = new Set(store.data.sets.map((s) => s.exerciseId)); return all.filter((x) => x.id != id && x.main.some((m) => e.main.includes(m))).map((x) => ({ x, s: (used.has(x.id) ? 4 : 0) + 2 * x.main.filter((m) => e.main.includes(m)).length - x.main.filter((m) => !e.main.includes(m)).length + alike(x.name, e.name) })).sort((a, b) => b.s - a.s).map((y) => y.x); };
-export const suggestion = (w: Workout, item: WorkoutItem) => { const m = moreWeight(store.data, store.settings, item.exerciseId, { now: store.now, machineId: item.machineId, goal: item.goal, notIn: w.id }); return m?.ready && !m.snoozed && !item.raised && !item.justStepped ? m : undefined; };
+/** Not in a free training: the reps change there, so they say nothing about the weight */
+export const suggestion = (w: Workout, item: WorkoutItem) => { if (store.data.trainings.find((t) => t.id == w.trainingId)?.free) return; const m = moreWeight(store.data, store.settings, item.exerciseId, { now: store.now, machineId: item.machineId, goal: item.goal, notIn: w.id }); return m?.ready && !m.snoozed && !item.raised && !item.justStepped ? m : undefined; };

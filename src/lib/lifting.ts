@@ -49,7 +49,7 @@ export const clampTo = (v: number, e: Exercise, m?: Machine) => e.count == 'stac
 
 // ---------- Filling in ----------
 /** Is this exercise in a workout under a rep plan? Then only workouts with the same goal are compared. */
-export const planOf = (d: Data, w: Workout, exerciseId: string): RepPlan | undefined => { const p = d.trainings.find((t) => t.id == w.trainingId)?.plan; return p?.on && p.exerciseIds.includes(exerciseId) ? p : undefined; };
+export const planOf = (d: Data, w: Workout, exerciseId: string): RepPlan | undefined => { const t = d.trainings.find((x) => x.id == w.trainingId), p = t?.free ? undefined : t?.plan; return p?.on && p.exerciseIds.includes(exerciseId) ? p : undefined; };
 /** The time shown as "last time": the same machine, and the same step when there is a rep plan */
 export function lastTime(d: Data, w: Workout, item: WorkoutItem): Past | undefined { const e = exercise(d, item.exerciseId), h = history(d, item.exerciseId, { before: w.start, notIn: w.id, machineId: perMachine(e) ? item.machineId ?? '-' : undefined }); return (planOf(d, w, item.exerciseId) ? h.find((p) => sameGoal(p.goal, item.goal)) : undefined) ?? h[0]; }
 export interface Filled { reps: number; weight: number; unit: Unit; from: 'last' | 'before' | 'plan' | 'more' | 'new' }
@@ -147,7 +147,7 @@ export interface PlanState { done: number; due: boolean; waiting: number; next: 
 const counts = (t: Training, w: Workout) => t.plan!.count == 'all' || w.trainingId == t.id || !!w.trainingId && !!t.plan!.also?.includes(w.trainingId);
 /** How far a rep plan is. After a break, two more workouts are needed before it changes. */
 export function planState(d: Data, t: Training, now: number): PlanState | undefined {
-  const p = t.plan; if (!p?.on || p.steps.length < 2) return;
+  const p = t.plan; if (t.free || !p?.on || p.steps.length < 2) return;
   const list = finished(d).filter((w) => w.start >= p.since && counts(t, w)).map((w) => w.start).reverse(), done = list.length; let after = Infinity;
   if (p.wait) { const every = finished(d).filter((w) => counts(t, w)).map((w) => w.start).reverse(); for (let i = every.length - 1, k = 0; i >= 0; i--, k++) { const next = every[i + 1] ?? now; if (next >= p.since && daysAgo(every[i]!, next) >= BREAK_DAYS) { after = k; break; } } }
   const waiting = Math.max(0, BREAK_EXTRA - after);
@@ -162,7 +162,7 @@ export function planWeights(d: Data, t: Training, exerciseId: string, goal: numb
 }
 export const doneCount = (d: Data, w: Workout) => w.items.filter((i) => { const n = setsOf(d, w.id, i.exerciseId).length; return i.goal.length ? n >= i.goal.length : n > 0; }).length;
 /** Items for a new workout from a training */
-export const itemsFor = (d: Data, t: Training, gymId?: string): WorkoutItem[] => t.items.map((i) => ({ exerciseId: i.exerciseId, goal: t.plan?.on && t.plan.exerciseIds.includes(i.exerciseId) ? [...t.plan.steps[t.plan.step]!] : [...i.goal], machineId: machineOf(d, i, gymId)?.id }));
+export const itemsFor = (d: Data, t: Training, gymId?: string): WorkoutItem[] => t.items.map((i) => ({ exerciseId: i.exerciseId, goal: t.free ? [] : t.plan?.on && t.plan.exerciseIds.includes(i.exerciseId) ? [...t.plan.steps[t.plan.step]!] : [...i.goal], machineId: machineOf(d, i, gymId)?.id }));
 /** The machine chosen in the training when it is in this gym, or else the one used last here */
 export const machineOf = (d: Data, i: Pick<WorkoutItem, 'exerciseId' | 'machineId'>, gymId?: string) => d.machines.find((m) => m.id == i.machineId && m.exerciseId == i.exerciseId && m.gymId == gymId) ?? machineFor(d, i.exerciseId, gymId);
 /** The machine used last for this exercise in this gym */

@@ -390,6 +390,8 @@ What you plan to do on which day, for this week and the coming ones.
 </tr>
 </table>
 
+**No fixed reps or exercises?** Turn that on in the training. Then there are no goals: you see what you did last time, and write what you do today. New exercises you add in a workout stay in the training for next time. *Ready for more weight* and the rep plan are off there.
+
 ### 6.4 Rep plan: change the reps after some weeks
 
 For example 12, 10, 8 for a while, then 10, 8, 6, then 8, 6, 4, and then from the start again.
