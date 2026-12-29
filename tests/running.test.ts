@@ -12,7 +12,9 @@ describe('best times', () => {
   it('is nothing when the run is too short', () => { expect(R.fastest(steady(4990, 3), 5000)).toBeUndefined(); expect(R.fastest({ t: [], d: [] }, 1000)).toBeUndefined(); });
   it('counts a pause, so stopping never helps', () => { const k = steady(1000, 4), t = k.t.map((x) => x > 125 ? x + 60 : x); expect(R.fastest({ t, d: k.d }, 1000)!).toBeCloseTo(310, 0); });
   it('works with few points', () => { expect(R.fastest({ t: [0, 600, 1200], d: [0, 2000, 4000] }, 1000)!).toBeCloseTo(300, 5); });
-  it('takes the best run, and says when it was inside a longer one', () => { const a = run(at(ago(9)), 7000, 2300, { best: { 5000: 1450 } }), b = run(at(ago(3)), 5000, 1500, { best: { 5000: 1500 } }); expect(R.pb([b, a], 5000)).toMatchObject({ time: 1450, inside: true }); expect(R.pb([a], 5000, at(ago(20)))).toBeUndefined(); });
+  it('only counts a run of that distance, not a fast part of a longer one', () => { const long = run(at(ago(9)), 7000, 2300, { best: { 5000: 1450 } }), own = run(at(ago(3)), 5000, 1500, { best: { 5000: 1500 } }); expect(R.pb([own, long], 5000)).toMatchObject({ time: 1500, inside: false }); expect(R.pb([long], 5000)).toBeUndefined(); expect(R.pb([own], 5000, at(ago(20)))).toBeUndefined(); });
+  it('allows a watch that measured a little too much', () => { const r = (dist: number) => run(0, dist, 3000, { best: { 10000: 2900 } }); expect(R.pb([r(10400)], 10000)!.time).toBe(2900); expect(R.pb([r(10600)], 10000)).toBeUndefined(); });
+  it('finds 1 km inside any run', () => { expect(R.pb([run(0, 7000, 2300, { best: { 1000: 270 } })], 1000)).toMatchObject({ time: 270, inside: true }); });
   it('uses the whole run when there is no file', () => { expect(R.pb([run(0, 10020, 3000)], 10000)!.time).toBe(3000); expect(R.pb([run(0, 10900, 3000)], 10000)).toBeUndefined(); });
 });
 describe('runs that belong together', () => {

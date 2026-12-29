@@ -19,8 +19,10 @@ export function fastest(track: Pick<Track, 't' | 'd'>, dist: number): number | u
 }
 export const bestsOf = (track: Pick<Track, 't' | 'd'>, dists: number[]) => Object.fromEntries(dists.map((x) => [x, fastest(track, x)] as const).filter((x): x is readonly [number, number] => x[1] != null));
 export interface Pb { run: Run; time: number; inside: boolean }
+/** From 3 km, a best time needs a run of that distance (up to 5% longer, as a watch often measures a little more). Nobody goes out to run 1 km, so shorter ones are found inside any run. */
+export const counts = (r: Run, dist: number) => dist < 3000 || r.dist <= dist * 1.05;
 /** A run without a file still counts when it is the distance itself (up to 1% longer) */
-export const timeFor = (r: Run, dist: number): number | undefined => r.best?.[dist] ?? (!r.best && r.dist >= dist && r.dist <= dist * 1.01 ? r.time : undefined);
+export const timeFor = (r: Run, dist: number): number | undefined => !counts(r, dist) ? undefined : r.best?.[dist] ?? (!r.best && r.dist >= dist && r.dist <= dist * 1.01 ? r.time : undefined);
 export function pb(runs: Run[], dist: number, until = Infinity): Pb | undefined { let b: Pb | undefined; for (const run of runs) { if (run.start > until) continue; const time = timeFor(run, dist); if (time && (!b || time < b.time || (time == b.time && run.start < b.run.start))) b = { run, time, inside: run.dist > dist * 1.05 }; } return b; }
 
 // ---------- What was what ----------

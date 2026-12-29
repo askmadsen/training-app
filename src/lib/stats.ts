@@ -1,6 +1,6 @@
 import { addDays, daysBetween, fromYmd, isoWeek, monday, ymd } from './dates';
 import { best, exercise, finished, fmtSet, isRecord, machineName, num, perMachine, round, estimate, LB } from './lifting';
-import { distShort, pb } from './running';
+import { distShort, pb, timeFor } from './running';
 import { hms } from './dates';
 import type { Data, LiftShow, Muscle, Settings } from './types';
 const endOf = (s: string) => fromYmd(addDays(s, 1)).getTime() - 1;
@@ -46,6 +46,6 @@ export function yearOf(d: Data, s: Settings, year: number): Year {
   const ids = new Set(ws.map((w) => w.id)), long = [...rs].sort((a, b) => b.dist - a.dist)[0]; let step: { name: string; v: number } | undefined;
   const firstEver = <T,>(l: T[], at: (x: T) => number) => l.map(at).filter(inY).sort((a, b) => a - b)[0];
   const lifts = s.lifts.flatMap((l) => { const t0 = firstEver(d.sets.filter((x) => x.exerciseId == l.exerciseId), (x) => x.at), a = liftValue(d, l, endOf(addDays(first, -1))) ?? (t0 ? liftValue(d, l, t0 + 6 * 36e5) : undefined), b = liftValue(d, l, endOf(last)); if (!a || !b) return []; const v = round(b.raw - a.raw, 1); if (v > 0 && b.value.endsWith('kg') && (!step || v > step.v)) step = { name: liftName(d, l), v }; return [{ name: liftName(d, l), a: a.value, b: b.value }]; });
-  const dists = s.dists.flatMap((m) => { const l = d.runs.filter((r) => r.best?.[m] || (!r.best && r.dist >= m)), t0 = firstEver(l, (r) => r.start), a = pb(d.runs, m, endOf(addDays(first, -1))) ?? (t0 ? pb(d.runs, m, t0) : undefined), b = pb(d.runs, m, endOf(last)); return a && b ? [{ name: distShort(m), a: hms(a.time), b: hms(b.time) }] : []; });
+  const dists = s.dists.flatMap((m) => { const l = d.runs.filter((r) => timeFor(r, m)), t0 = firstEver(l, (r) => r.start), a = pb(d.runs, m, endOf(addDays(first, -1))) ?? (t0 ? pb(d.runs, m, t0) : undefined), b = pb(d.runs, m, endOf(last)); return a && b ? [{ name: distShort(m), a: hms(a.time), b: hms(b.time) }] : []; });
   return { year, workouts: ws.length, runs: rs.length, km: Math.round(rs.reduce((n, r) => n + r.dist, 0) / 1000), active: Object.keys(days).length, records: d.sets.filter((x) => ids.has(x.workoutId) && isRecord(d, x)).length, months, days, most: setsPerMuscle(d, first, last)[0]?.[0], longest: long && { km: round(long.dist / 1000), date: ymd(long.start) }, lifts, dists, step: step && `${step.name} +${num(step.v)} kg` };
 }

@@ -5,10 +5,10 @@
   import BackupCard from './BackupCard.svelte';
   import { clock, dayShort, hms, long, short, ymd } from '../lib/dates';
   import { go } from '../lib/router.svelte';
-  import { distName, km, maxPulse, pace, sessions } from '../lib/running';
+  import { distName, timeFor, km, maxPulse, pace, sessions } from '../lib/running';
   import { store } from '../lib/store.svelte';
   import { sync } from '../lib/sync.svelte';
-  const s = $derived(store.settings), d = $derived(store.data), first = $derived(d.runs.length ? Math.min(...d.runs.map((r) => r.start)) : 0), found = $derived(s.dists.filter((m) => d.runs.some((r) => r.best?.[m]))), todo = $derived(d.runs.filter((r) => !r.track && !r.noFile).length); let online = $state(navigator.onLine), sure = $state(false);
+  const s = $derived(store.settings), d = $derived(store.data), first = $derived(d.runs.length ? Math.min(...d.runs.map((r) => r.start)) : 0), found = $derived(s.dists.filter((m) => d.runs.some((r) => timeFor(r, m)))), todo = $derived(d.runs.filter((r) => !r.track && !r.noFile).length); let online = $state(navigator.onLine), sure = $state(false);
   $effect(() => { const f = () => { online = navigator.onLine; }; addEventListener('online', f); addEventListener('offline', f); return () => { removeEventListener('online', f); removeEventListener('offline', f); }; });
   const use = (k: 'runs' | 'pulse' | 'vo2' | 'weight', v: boolean) => { void store.set('useGarmin', { ...s.useGarmin, [k]: v }); if (k == 'weight' && v && !s.followWeight) void store.set('followWeight', true); };
 </script>

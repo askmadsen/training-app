@@ -150,7 +150,7 @@ The fewer steps the better, so these are goals we test in every step:
 ![Running home, one run, records, shoes](docs/mockups/app/phone-11-running.png)
 
 - Kilometres per week, the route, pulse zones, pace per km, and pace at the same pulse, which shows fitness better than speed alone
-- **Best times are found inside every run,** so a fast 5 km in the middle of 7 km counts. They come from the watch's GPS, so they can differ a little from an official race time
+- **Best times need a run of that distance** (up to 5% longer), so a fast 5 km in the middle of 7 km does not count. Only distances under 3 km are found inside longer runs. *Changed 29 December after using it.* They come from the watch's GPS, so they can differ a little from an official race time
 - **Runs that belong together** become [one session](docs/mockups/app/phone-17-calendar-and-intervals.png): the same day, with less than 60 minutes from the end of one to the start of the next. Hours between them means two runs
 - **What was what?** Short fast parts of about the same length are intervals. A slower part before them is the warm-up, and one after them the cool-down. The same rule is used on laps inside one run. You can always correct it, and the correction is kept
 - The numbers from Garmin are never changed. A session is only a way to show them, so splitting it loses nothing
