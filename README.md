@@ -379,7 +379,7 @@ What you plan to do on which day, for this week and the coming ones.
 
 **Body weight, and a plate or dumbbell too?** For back extensions, dips and pull-ups, write what you hold under **Extra kilos**. 0 is only your body.
 
-**Hand grippers,** such as Captains of Crush: there is one exercise for the **left** hand and one for the **right**, so each has its own records. Write the kilos on the gripper. Captains of Crush are only rated in pounds, so <b>More</b> shows about how many kilos each one is.
+**Hand grippers,** such as Captains of Crush: there is one exercise for the **left** hand and one for the **right**, so each has its own records. Tap your Captains of Crush, from *Guide* (25 kg) to *No. 4* (165 kg), or write the kilos of another gripper.
 
 ### 6.3 Your trainings
 

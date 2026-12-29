@@ -1,5 +1,5 @@
 /** The rules for lifting. Everything is worked out from the saved sets, so correcting a set corrects everything. */
-import { allExercises } from './exercises';
+import { CRUSH, isGripper, allExercises } from './exercises';
 import { daysAgo, ymd } from './dates';
 import type { Data, Exercise, LiftShow, Machine, MoreRule, Muscle, RepPlan, SetRow, Settings, Training, Unit, Workout, WorkoutItem } from './types';
 
@@ -76,7 +76,7 @@ export function prefill(d: Data, w: Workout, item: WorkoutItem, n: number): Fill
   if (same) return { reps: same.reps, weight: same.weight, unit: same.unit, from: 'last' };
   if (prev) return { reps: item.goal[n] ?? prev.reps, weight: prev.weight, unit: prev.unit, from: 'before' };
   const goal = item.goal[n] ?? (e.count == 'time' ? 30 : 8);
-  return { reps: goal, weight: last?.sets.at(-1)?.weight ?? (e.count == 'stack' ? m ? Math.min(m.to, m.from + m.step * 3) : 1 : e.count == 'free' ? e.equip == 'barbell' ? 20 : 10 : 0), unit, from: 'new' };
+  return { reps: goal, weight: last?.sets.at(-1)?.weight ?? (e.count == 'stack' ? m ? Math.min(m.to, m.from + m.step * 3) : 1 : e.count == 'free' ? e.equip == 'barbell' ? 20 : isGripper(e) ? CRUSH[0]![1] : 10 : 0), unit, from: 'new' };
 }
 
 // ---------- Records ----------
