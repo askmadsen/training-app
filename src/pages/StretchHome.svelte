@@ -10,7 +10,7 @@
   import { go } from '../lib/router.svelte';
   import { newId, store } from '../lib/store.svelte';
   import { timer } from '../lib/stretch-timer.svelte';
-  import { about, between, everyMuscle, finishedStretches, holdsOf, minutes, nameOf, READY_MADE, spent, stretchColors, stretchOf, thisWeek } from '../lib/stretching';
+  import { about, between, everyMuscle, finishedStretches, holdsOf, minutes, nameOf, READY_MADE, spent, stretchColors, stretchOf, thisWeek, UPPER } from '../lib/stretching';
   import { weeks } from '../lib/stats';
   import type { Routine, StretchMuscle } from '../lib/types';
   const d = $derived(store.data), s = $derived(store.settings), list = $derived(d.routines.toSorted((a, b) => a.order - b.order)), done = $derived(finishedStretches(d)), rows = $derived(thisWeek(d, store.today)), ws = $derived(weeks(8, store.today)), open = $derived(timer.session);
@@ -29,7 +29,7 @@
 {/snippet}
 {#snippet goals()}{#if rows.length || list.length}<div class="card"><div class="row sb" style="margin-bottom:8px"><b>Stretched this week</b><span class="soft sm">goal {s.stretchGoal} min for each</span></div><Figure h={store.wide ? 420 : 250} which="both" colors={stretchColors(d, s, store.today)} onmuscle={(m) => go(`smuscle/${m}`)} /><div style="margin:10px 0"><StretchKey goal={s.stretchGoal} /></div>{#if !rows.length}<p class="soft sm c">Gets its colours when you have stretched</p>{/if}</div>{/if}{/snippet}
 {#snippet each()}{#if rows.length || list.length}<div class="card"><div class="row sb"><b>Minutes for each muscle this week</b><button class={['btn s', choosing && 'p']} aria-expanded={choosing} onclick={() => { choosing = !choosing; }}>{choosing ? 'Done' : 'Choose'}</button></div>
-    {#if choosing}<p class="soft sm" style="margin:8px 0">Tap a muscle to show or hide its bar.</p><div class="pills" role="group" aria-label="Muscles in the graph">{#each names as m (m)}{const on = $derived(!s.noBar.includes(m))}<button class={['pill', on && 'on']} aria-pressed={on} onclick={() => flip(m)}>{nameOf(m)}</button>{/each}</div><div class="row" style="margin:10px 0"><button class="btn s grow" onclick={() => store.set('noBar', [])}>Show all</button><button class="btn s grow" onclick={() => store.set('noBar', names)}>Hide all</button></div>{/if}
+    {#if choosing}<p class="soft sm" style="margin:8px 0">Tap a muscle to show or hide its bar.</p><div class="pills" role="group" aria-label="Muscles in the graph">{#each names as m (m)}{const on = $derived(!s.noBar.includes(m))}<button class={['pill', on && 'on']} aria-pressed={on} onclick={() => flip(m)}>{nameOf(m)}</button>{/each}</div><div class="row" style="margin:10px 0"><button class="btn s grow" onclick={() => store.set('noBar', [])}>Show all</button><button class="btn s grow" onclick={() => store.set('noBar', UPPER)}>Only legs</button><button class="btn s grow" onclick={() => store.set('noBar', names)}>Hide all</button></div>{/if}
     <GoalBars rows={every} goal={s.stretchGoal} /></div>{/if}{/snippet}
 {#snippet recent()}{#if done.length}<div class="row sb"><h2>Recent</h2><a class="link sm" href="#/history">See all</a></div>{#each done.slice(0, 4) as x (x.id)}<a class="card row" href="#/stretched/{x.id}"><b class="grow">{x.name}</b><span class="soft">{minutes(spent(holdsOf(d, x.id)))} · {dayShort(ymd(x.start))}</span></a>{/each}{/if}{/snippet}
 <Page title="Stretching" {right} wide={store.wide}>

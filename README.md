@@ -645,7 +645,7 @@ At the top is **your stretching figure**. Further down, **every muscle has a bar
 | **Double** | 10 |
 | **Triple or more** | 15 |
 
-**Not interested in every muscle?** Tap **Choose** on the graph, and tap the muscles you want to show or hide. Your minutes are still counted for all of them.
+**Not interested in every muscle?** Tap **Choose** on the graph, and tap the muscles you want to show or hide. **Only legs** hides the whole upper body in one tap. Your minutes are still counted for all of them.
 
 The lines on the bars are the goal, double and triple. Everything starts again on Monday. Below are your routines, each with a **Start** button.
 
