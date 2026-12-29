@@ -1,13 +1,19 @@
 /** My week: a pattern for each weekday, days that were moved, and a calendar file. */
 import { addDays, daysBetween, fromYmd, monday, weekday, ymd } from './dates';
-import type { Data, RunKind, Settings, StretchSession } from './types';
+import type { Data, RunKind, Settings, StretchSession, WeekMove } from './types';
 export interface Plan { lift?: string; run?: RunKind; stretch?: string }
 export const RUN_KINDS: RunKind[] = ['Easy run', 'Long run', 'Intervals', 'Race'];
-/** What is planned on a day. A moved day wins over the pattern. */
-export function planFor(d: Data, date: string): Plan {
-  const m = d.moves.find((x) => x.id == date); if (m) return { lift: m.lift, run: m.run, stretch: m.stretch };
+const PARTS = ['lift', 'run', 'stretch'] as const;
+/** What the weekly plan says for a day */
+function patternFor(d: Data, date: string): Plan {
   const w = d.weekdays.find((x) => x.id == String(weekday(date))); if (!w || date < monday(w.from)) return {}; if (w.every == 2 && Math.round(daysBetween(monday(w.from), monday(date)) / 7) % 2) return {}; return { lift: w.lift, run: w.run, stretch: w.stretch };
 }
+/** What is planned on a day. What was changed for that one day wins over the weekly plan, and the rest follows it. */
+export function planFor(d: Data, date: string): Plan {
+  const m = d.moves.find((x) => x.id == date), p = patternFor(d, date), of = <K extends keyof Plan>(k: K): Plan[K] => (m && (!m.set || m.set.includes(k)) ? m : p)[k]; return { lift: of('lift'), run: of('run'), stretch: of('stretch') };
+}
+/** The row for one changed day. Only what differs from the weekly plan is fixed, so something added to every week later still shows. */
+export function onlyOn(d: Data, date: string, v: Plan): WeekMove { const p = patternFor(d, date); return { id: date, lift: v.lift, run: v.run, stretch: v.stretch, set: PARTS.filter((k) => (v[k] || undefined) != (p[k] || undefined)) }; }
 export interface PlannedDay { date: string; lift?: { id: string; name: string; done: boolean }; run?: { kind: RunKind; done: boolean }; stretch?: { id: string; name: string; done: boolean }; stretched: StretchSession[]; workouts: string[]; runs: string[]; dist: number; sets: number }
 /** s: what is switched off in the settings is not shown, but kept for when it is switched on again */
 export function dayOf(d: Data, date: string, s?: Pick<Settings, 'use' | 'stretch'>): PlannedDay {
@@ -19,7 +25,7 @@ export const someDone = (x: PlannedDay) => x.workouts.length + x.runs.length + x
 export const allDone = (x: PlannedDay) => { const plan = [x.lift && x.workouts.length, x.run && x.runs.length, x.stretch && x.stretched.length].filter((n) => n !== undefined); return someDone(x) && (plan.length < 2 || plan.every((n) => n)); };
 export const weekOf = (d: Data, date: string, s?: Pick<Settings, 'use' | 'stretch'>) => { const m = monday(date); return Array.from({ length: 7 }, (_, i) => dayOf(d, addDays(m, i), s)); };
 /** Moving a day only changes those two days. What was on the other day is swapped back. */
-export function moveDay(d: Data, from: string, to: string): { id: string; lift?: string; run?: RunKind; stretch?: string }[] { const a = planFor(d, from), b = planFor(d, to); return [{ id: to, ...a }, { id: from, ...b }]; }
+export function moveDay(d: Data, from: string, to: string): WeekMove[] { return [onlyOn(d, to, planFor(d, from)), onlyOn(d, from, planFor(d, to))]; }
 
 // ---------- The phone's calendar ----------
 const esc = (s: string) => s.replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), stamp = (date: string, t: string) => `${date.replace(/-/g, '')}T${t.replace(':', '')}00`;

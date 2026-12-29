@@ -49,7 +49,8 @@ export interface StretchSession extends Row { routineId?: string; name: string; 
 export interface Hold extends Row { sessionId: string; stretchId: string; side: Side; n: number; time: number; at: number }
 
 export interface WeekDay extends Row { lift?: string; run?: RunKind; stretch?: string; every: 1 | 2; from: string }
-export interface WeekMove extends Row { lift?: string; run?: RunKind; stretch?: string }
+/** One changed day. set: the parts that differ from the weekly plan, the rest follows it. Without set (older rows) the whole day is fixed */
+export interface WeekMove extends Row { lift?: string; run?: RunKind; stretch?: string; set?: ('lift' | 'run' | 'stretch')[] }
 
 export interface LiftShow { exerciseId: string; machineId?: string; show: 'single' | 'best' | 'est'; reps: number }
 export type BlockKind = 'figure' | 'lifts' | 'dists' | 'longest' | 'weight' | 'week' | 'myweek' | 'km' | 'exercise' | 'muscle' | 'pulse' | 'shoes' | 'race' | 'then' | 'own' | 'stretch';

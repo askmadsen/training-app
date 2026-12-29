@@ -220,7 +220,7 @@ What you plan to do on which day, for this week and the coming ones.
 </tr>
 <tr>
 <td valign="top"><b>4.1 The week</b><br>Orange is lifting, blue is running, pink is stretching. <b>Start</b> opens the training. Swipe or use the arrows to change week.</td>
-<td valign="top"><b>4.2 Set up a day</b><br>Choose a training, a kind of run, a stretching routine, or more than one, for every week, every other week or once.</td>
+<td valign="top"><b>4.2 Set up a day</b><br>Choose a training, a kind of run, a stretching routine, or more than one, for every week, every other week or once. <b>Once</b> only changes what you choose: the rest of that day, such as stretching every day, stays.</td>
 </tr>
 </table>
 
