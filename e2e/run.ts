@@ -128,6 +128,11 @@ test('Garmin: one bad file, and a source that is turned on later', async () => {
   await store(`store.set('useGarmin', { runs: true, pulse: true, vo2: true, weight: true }).then(() => store.set('followWeight', true))`); const late = await run(); assert.ok(late.filter((x) => x.startsWith('/pulse')).length > 7, 'all the old days'); assert.ok(late.filter((x) => x.startsWith('/weight')).length > 7); assert.ok(await store<number>('store.data.weights.length') > 7);
   const again = await run(); assert.equal(again.filter((x) => x.startsWith('/pulse')).length, 1, 'only the last days'); await store('window.__bad = 404'); await run(); assert.equal(await store('store.data.runs.every((r) => r.noFile)'), true); await c.close();
 }),
+test('a record opens its own run, and every muscle has a bar', async () => {
+  const { c, p, tap, see, store } = await open(PHONE); await store(`store.put('runs', [['w', 0, 2000, 700], ['r', 900, 5000, 1200], ['c', 2300, 1500, 540]].map(([id, at, dist, time]) => ({ id, name: '', type: 'running', start: new Date().setHours(1, 0, 0, 0) - 864e5 + at * 1000, time, elapsed: time + 60, dist, laps: [], noFile: true })))`);
+  await p.locator('a[href="#/r/r/only"]').first().click(); await see('Your record: 5 km in 20:00'); await see('5.0'); assert.equal(await p.getByText('Warm-up', { exact: true }).count(), 0); await tap('Everything from this session'); await see('3 activities from Garmin, shown as one.');
+  await store(`store.put('routines', { id: 'r', name: 'One', order: 0, items: [{ stretchId: 'toes', hold: 60, sets: 1 }] })`); await p.evaluate(() => { location.hash = '#/stretch'; }); await see('Minutes for each muscle this week'); await see('goal 5'); assert.ok(await p.locator('a[href^="#/smuscle/"]').count() > 15); await c.close();
+}),
 test('stretching, from the ready-made routine to the minutes', async () => {
   const { c, p, tap, see, store } = await open(PHONE); await p.clock.install(); const pass = async (s: number) => { for (let i = 0; i < s; i++) await p.clock.runFor(1000); }, holds = (n: number) => p.waitForFunction((k) => (window as any).__app.store.data.holds.length == k, n, { polling: 50 });
   await tap(/^\s*Stretch\s*$/); await tap('Use the ready-made one'); await p.getByLabel('Start Legs and hips').click(); await see('0 of 9'); await tap(/^\s*Start\s*$/);

@@ -70,6 +70,8 @@ export const minutes = (s: number) => { const m = Math.round(s / 30) / 2; return
 /** Time really spent, both sides */
 export const spent = (holds: Hold[]) => holds.reduce((t, h) => t + h.time, 0);
 /** 0: below the goal, 1: reached, 2: double, 3: triple or more. Rounded as the minutes are written, so the two always agree. */
+/** Every muscle there is a stretch for, also the ones with nothing yet */
+export function everyMuscle(d: Data, today: string): [StretchMuscle, number][] { const now = perMuscle(d, between(d, monday(today), today)), all = new Set(allStretches(d).flatMap((s) => s.main)); return ALL.filter((m) => all.has(m) || now.has(m)).map((m): [StretchMuscle, number] => [m, now.get(m) ?? 0]).sort((a, b) => b[1] - a[1]); }
 export const level = (seconds: number, goal: number) => Math.min(3, Math.floor(Math.round(seconds / 30) / 2 / goal));
 export const LEVELS = ['Below the goal', 'Goal', 'Double', 'Triple or more'];
 /** The figure, coloured by the level of each muscle this week */
