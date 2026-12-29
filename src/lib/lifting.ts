@@ -109,11 +109,12 @@ export function gains(d: Data, w: Workout): { e: Exercise; text: string; record?
 export const muscles = (d: Data, sets: SetRow[]) => { const m = new Set<Muscle>(); for (const s of sets) for (const x of exercise(d, s.exerciseId).main) m.add(x); return [...m]; };
 
 // ---------- Muscles ----------
-/** When each muscle was last trained. Only main muscles count. A run counts for quads and calves. */
+export const RUN_MUSCLES: Muscle[] = ['quads', 'calves', 'shins'];
+/** When each muscle was last trained. Only main muscles count. Runs are kept apart, except for someone who only runs: then they colour the legs. */
 export function lastTrained(d: Data): Partial<Record<Muscle, { at: number; what: string }>> {
   const out: Partial<Record<Muscle, { at: number; what: string }>> = {}, names = new Map(d.workouts.map((w) => [w.id, w])), put = (m: Muscle, at: number, what: string) => { if (!out[m] || out[m]!.at < at) out[m] = { at, what }; }, main = new Map<string, Muscle[]>();
   for (const s of d.sets) { const w = names.get(s.workoutId); if (!w) continue; let ms = main.get(s.exerciseId); if (!ms) main.set(s.exerciseId, ms = exercise(d, s.exerciseId).main); for (const m of ms) put(m, w.start, w.name); }
-  for (const r of d.runs) for (const m of ['quads', 'calves', 'shins'] as Muscle[]) put(m, r.start, r.name || 'Run');
+  if (d.settings.some((x) => x.id == 'use' && x.value == 'run')) for (const r of d.runs) for (const m of RUN_MUSCLES) put(m, r.start, r.name || 'Run');
   return out;
 }
 export const level = (days: number) => days < 3 ? 1 : days < 7 ? 2 : days < 14 ? 3 : 4;

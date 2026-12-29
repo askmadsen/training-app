@@ -139,7 +139,8 @@ Two short pages, and you are done in under a minute. Everything can be changed l
 </tr>
 </table>
 
-- Only the **main** muscles of an exercise count. A run counts for quads and calves.
+- Only the **main** muscles of an exercise count.
+- **Runs are kept apart** and do not colour the muscles. The page for quads, calves and shins shows your last run by itself. If you only use the app for running, your runs do colour the legs.
 - It only shows you. The app never tells you what to train.
 
 ### 3.2 Choose what to show
@@ -583,11 +584,13 @@ Every kind of run opens the same way: **an overview first, then the details.** T
 <td align="center" width="33%"><img src="docs/images/new-shoes.png" width="240" alt="Adding new shoes"></td>
 </tr>
 <tr>
-<td valign="top"><b>11.1 Your shoes</b><br>The sole fills up towards the limit you set. Runs go to the default pair.</td>
+<td valign="top"><b>11.1 Your shoes</b><br>The sole fills up towards the limit you set. You also see when each pair was <b>last used</b>, in yellow if it was today or yesterday.</td>
 <td valign="top"><b>11.2 Two pairs in one run</b><br>Drag to where you changed, or choose after which part.</td>
 <td valign="top"><b>11.3 New shoes</b><br>Can be chosen by itself for trail, intervals, races or long runs.</td>
 </tr>
 </table>
+
+New runs go to the **default pair** by themselves. If you ran in another pair, change it on the run, or *last used* will be wrong.
 
 Old pairs are **retired**, not deleted, so their kilometres stay.
 

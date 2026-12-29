@@ -39,7 +39,7 @@ describe('totals and gains', () => {
   it('says what went up', () => { const d = data(); did(d, ago(7), 'bench-press', [[8, 77.5]]); const w = did(d, TODAY, 'bench-press', [[8, 80]]); expect(L.gains(d, w)[0]).toMatchObject({ text: '+2.5 kg' }); expect(L.gains(d, w)[0]!.record).toBeTruthy(); });
 });
 describe('muscles', () => {
-  it('counts only main muscles, and a run for the legs', () => { const d = data(); did(d, ago(5), 'bench-press', [[8, 80]]); d.runs = [{ id: 'r', name: '', type: 'running', start: at(ago(1)), time: 1, elapsed: 1, dist: 5000, laps: [] }]; const t = L.lastTrained(d); expect(Object.keys(t).sort()).toEqual(['calves', 'chest', 'quads', 'shins']); });
+  it('counts only main muscles, and keeps runs apart unless you only run', () => { const d = data(); did(d, ago(5), 'bench-press', [[8, 80]]); d.runs = [{ id: 'r', name: '', type: 'running', start: at(ago(1)), time: 1, elapsed: 1, dist: 5000, laps: [] }]; expect(Object.keys(L.lastTrained(d))).toEqual(['chest']); d.settings = [{ id: 'use', value: 'run' }]; expect(Object.keys(L.lastTrained(d)).sort()).toEqual(['calves', 'chest', 'quads', 'shins']); });
   it('has the four colours at the right days', () => { expect([0, 2, 3, 6, 7, 13, 14, 400].map(L.level)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]); });
 });
 describe('more weight', () => {

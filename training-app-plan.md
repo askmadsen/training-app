@@ -58,7 +58,7 @@ The [guide](README.md) shows every page. This part has the rules behind them.
 
 ![You, one muscle, what to show](docs/mockups/app/phone-01-you.png)
 
-- **Colours:** 0–2 days bright green, 3–6 dark green, 7–13 yellow, 14 or more violet. Orange is kept for buttons, numbers and lifting. Only an exercise's *main* muscles count. A run counts for quads and calves
+- **Colours:** 0–2 days bright green, 3–6 dark green, 7–13 yellow, 14 or more violet. Orange is kept for buttons, numbers and lifting. Only an exercise's *main* muscles count. Runs are kept apart, unless you only use the app for running
 - **Tap a muscle:** when it was last trained, sets per week, and your exercises for it
 - **Choose your lifts.** For each one, choose what to show:
   - *Heaviest single:* one rep you really lifted

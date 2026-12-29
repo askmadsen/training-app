@@ -6,6 +6,7 @@
   import Page from '../ui/Page.svelte';
   import RunMap from '../ui/RunMap.svelte';
   import Shoe from '../ui/Shoe.svelte';
+  import Used from '../ui/Used.svelte';
   import Stat from '../ui/Stat.svelte';
   import { db } from '../lib/db';
   import { addDays, clock, dayShort, hms, monday, MON, ymd } from '../lib/dates';
@@ -33,11 +34,11 @@
   <Page title="Running" {right} wide><div class="cols" style="grid-template-columns:minmax(0,1fr) 460px"><div>
     <div class="card row sb wrap"><Stat v={Math.round(sum(d.runs.filter((r) => new Date(r.start).getFullYear() == year)) / 1000)} t="this year" u="km" />{#each s.dists.slice(0, 4) as m}{const p = $derived(pb(d.runs, m))}<Stat v={p ? hms(p.time) : '–'} t={distShort(m)} />{/each}{#if vo2}<Stat v={vo2} t="VO2 max" />{/if}{#if pulse}<Stat v={Math.round(pulse)} t="resting pulse" />{/if}</div>
     {@render kms()}<div class="two" style="gap:16px"><div class="card"><b>Pace at the same pulse</b><p class="soft sm">Per km at about {same.hr} beats. Up is faster</p><Line label="Pace" down points={same.map((x, i) => ({ x: i, v: x.pace }))} format={(v) => pace(v, 1000)} xlabel={(i) => MON[same[i]?.label ?? 0]!} h={190} /></div><div class="card"><b>Minutes in each pulse zone</b><p class="soft sm" style="margin-bottom:14px">Last 4 weeks</p>{#if zones}<HBars rows={ZONES.map((z, i) => [z, Math.round(zones![i]!)])} />{:else}<p class="soft sm">No pulse yet</p>{/if}</div></div></div>
-    <div>{#if route.length > 1}<a href="#/r/{all[0]!.id}"><RunMap lines={[route]} h={200} /></a>{/if}{@render list()}<div class="card"><div class="row sb"><h2>Shoes</h2><a class="link" href="#/shoes">All ›</a></div>{#each shoes as x}<a class="li" href="#/shoe/{x.id}"><Shoe color={x.color} worn={shoeKm(d, x) / x.limit} w={92} /><span class="grow"><b>{x.name}</b><br><span class="soft sm">{x.isDefault ? 'Default' : x.for.join(', ')}</span></span><b>{Math.round(shoeKm(d, x))} km</b></a>{:else}<p class="soft sm">No shoes yet</p>{/each}</div></div></div></Page>
+    <div>{#if route.length > 1}<a href="#/r/{all[0]!.id}"><RunMap lines={[route]} h={200} /></a>{/if}{@render list()}<div class="card"><div class="row sb"><h2>Shoes</h2><a class="link" href="#/shoes">All ›</a></div>{#each shoes as x}<a class="li" href="#/shoe/{x.id}"><Shoe color={x.color} worn={shoeKm(d, x) / x.limit} w={92} /><span class="grow"><b>{x.name}</b><br><span class="soft sm">{x.isDefault ? 'Default' : x.for.join(', ')}</span>{#if x.isDefault || x.for.length}<br>{/if}<Used s={x} /></span><b>{Math.round(shoeKm(d, x))} km</b></a>{:else}<p class="soft sm">No shoes yet</p>{/each}</div></div></div></Page>
 {:else}
   <Page title="Running" {right}>
     <Nums items={[[Math.round(sum(d.runs.filter((r) => new Date(r.start).getFullYear() == year)) / 1000), 'this year', 'km'], [km(sum(d.runs.filter((r) => ymd(r.start) >= monday(today)))), 'this week', 'km'], ...(vo2 ? [[vo2, 'VO2 max'] as [number, string]] : [])]} />
     {#if sync.error}<a class="card row" href="#/sync"><i class="dotk" style="background:var(--d3)"></i><span class="grow"><b>Runs were not fetched</b><br><span class="soft sm">{sync.error.text}</span></span><span class="soft">›</span></a>{/if}
-    {@render kms()}<a class="card row" href="#/shoes">{#if shoes[0]}{const x = $derived(shoes.find((y) => y.isDefault) ?? shoes[0])}<Shoe color={x.color} worn={shoeKm(d, x) / x.limit} w={74} /><span class="grow"><b>{x.name}</b><br><span class="soft sm">{Math.round(shoeKm(d, x))} of {x.limit} km</span></span>{:else}<b class="grow">Add your shoes</b>{/if}<span class="soft">Shoes ›</span></a>{@render list()}
+    {@render kms()}<a class="card row" href="#/shoes">{#if shoes[0]}{const x = $derived(shoes.find((y) => y.isDefault) ?? shoes[0])}<Shoe color={x.color} worn={shoeKm(d, x) / x.limit} w={74} /><span class="grow"><b>{x.name}</b><br><span class="soft sm">{Math.round(shoeKm(d, x))} of {x.limit} km</span><br><Used s={x} /></span>{:else}<b class="grow">Add your shoes</b>{/if}<span class="soft">Shoes ›</span></a>{@render list()}
   </Page>
 {/if}

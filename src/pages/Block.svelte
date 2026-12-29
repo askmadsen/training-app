@@ -5,6 +5,7 @@
   import Key from '../ui/Key.svelte';
   import Line from '../ui/Line.svelte';
   import Shoe from '../ui/Shoe.svelte';
+  import Used from '../ui/Used.svelte';
   import What from '../ui/What.svelte';
   import { muscleName, MUSCLES, onFront } from '../lib/body';
   import { addDays, ago, daysAgo, daysBetween, hms, long, monday, short, ymd } from '../lib/dates';
@@ -58,7 +59,7 @@
 {:else if b.kind == 'exercise' && ex}<a class="card" href="#/progress/{ex.id}"><span class="row sb"><b>{ex.name}</b>{#if exBest}<b>{fmtSet(exBest.set, ex)}</b>{/if}</span><Line label={ex.name} points={exPts} h={120} /></a>
 {:else if b.kind == 'muscle' && b.ref}{const x = $derived(waiting.find((y) => y.m == b.ref))}{@render tile(muscleName(b.ref as Muscle), x ? x.n == 0 ? 'Today' : x.n == 1 ? '1 day' : `${x.n} days` : '–', x?.what ?? 'Not trained yet', `#/muscle/${b.ref}`)}
 {:else if b.kind == 'pulse'}{@render tile('Resting pulse', rest ? String(Math.round(rest)) : '–', pulse.length > 30 ? `${pulse[0]!.restHr} in ${long(pulse[0]!.id).split(' ')[1]}` : '', '#/run')}
-{:else if b.kind == 'shoes'}<a class="card tile" href="#/shoes">{#if shoe}<Shoe color={shoe.color} worn={shoeKm(d, shoe) / shoe.limit} w={104} /><span class="row sb" style="margin-top:6px"><b>{Math.round(shoeKm(d, shoe))} km</b><span class="soft sm">of {shoe.limit}</span></span>{:else}<span class="soft sm">Shoes</span><br><b>+ Add a pair</b>{/if}</a>
+{:else if b.kind == 'shoes'}<a class="card tile" href="#/shoes">{#if shoe}<Shoe color={shoe.color} worn={shoeKm(d, shoe) / shoe.limit} w={104} /><span class="row sb" style="margin-top:6px"><b>{Math.round(shoeKm(d, shoe))} km</b><span class="soft sm">of {shoe.limit}</span></span><Used s={shoe} />{:else}<span class="soft sm">Shoes</span><br><b>+ Add a pair</b>{/if}</a>
 {:else if b.kind == 'race'}{#if s.race}{const n = $derived(daysBetween(today, s.race.date))}{@render tile(s.race.name || 'Next race', short(s.race.date), n > 0 ? `${n} days left` : n == 0 ? 'Today' : 'It is over', '#/front/add')}{/if}
 {:else if b.kind == 'then'}<a class="card" href="#/then"><h2 style="margin-bottom:8px">Then and now</h2>{#if then.length}<table><tbody><tr><th></th><th>{short(addDays(today, -91))}</th><th>Today</th><th>Change</th></tr>{#each then as r}<tr><td>{r.name}</td><td class="soft">{r.a}</td><td><b>{r.b}</b></td><td><b class="acc">{r.change}</b></td></tr>{/each}</tbody></table>{:else}<p class="soft sm">Fills up as you train</p>{/if}</a>
 {:else if b.kind == 'own' && own}{@render tile(own.name, waist != null ? `${waist} ${own.unit}` : '–', since && entries.length > 1 ? `${since.value} on ${short(since.date)}` : '', `#/number/${own.id}`)}

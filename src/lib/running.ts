@@ -106,6 +106,8 @@ export const maxPulse = (d: Data, own?: number) => own || Math.max(180, ...d.run
 export const defaultShoe = (d: Data, kind?: RunKind): Shoe | undefined => { const l = d.shoes.filter((s) => !s.retired); return (kind && l.find((s) => s.for.includes(kind))) || l.find((s) => s.isDefault); };
 /** Pairs for a run: what was chosen, and nothing else. New runs get the default pair when they are fetched. */
 export const shoeKm = (d: Data, s: Shoe) => s.startKm + d.runs.reduce((n, r) => n + (r.shoes?.filter((x) => x.shoeId == s.id).reduce((m, x) => m + x.dist, 0) ?? 0), 0) / 1000;
+/** When a pair was last run in */
+export const lastUsed = (d: Data, s: Shoe): number | undefined => d.runs.reduce<number | undefined>((t, r) => r.shoes?.some((x) => x.shoeId == s.id && x.dist > 0) && r.start > (t ?? 0) ? r.start : t, undefined);
 export const lastShoe = (d: Data): Shoe | undefined => { const r = [...d.runs].sort((a, b) => b.start - a.start).find((x) => x.shoes?.length); return d.shoes.find((s) => s.id == r?.shoes?.at(-1)?.shoeId) ?? d.shoes.find((s) => s.isDefault); };
 /** Two pairs always add up to the whole run */
 export const splitShoes = (dist: number, a: string, b: string, at: number) => { const x = Math.max(0, Math.min(dist, Math.round(at))); return [{ shoeId: a, dist: x }, { shoeId: b, dist: dist - x }]; };
