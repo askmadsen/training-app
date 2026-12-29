@@ -628,7 +628,7 @@ It has its own tab. Do you not stretch? Switch it off in **⚙ Settings**, and i
 
 At the top are the **minutes per muscle this week**, with a line at your goal. Below are your routines, each with a **Start** button.
 
-**First time?** Tap **Use the ready-made one**: nine stretches for legs and hips, about 16 minutes. Change it as you like.
+**First time?** Tap **Use the ready-made one**: nine stretches for legs and hips, about 16 minutes. The page shows a drawing of each one. Change it as you like.
 
 Just one stretch, while the coffee is brewing? Tap **One stretch**.
 
