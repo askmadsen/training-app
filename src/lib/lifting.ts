@@ -8,6 +8,21 @@ export const round = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 export const num = (n: number) => round(n, 2).toLocaleString('en-GB', { maximumFractionDigits: 2 });
 export const letter = (n: number) => String.fromCharCode(64 + Math.max(1, Math.min(26, n)));
 export const perMachine = (e: Pick<Exercise, 'count'>) => e.count == 'stack' || e.count == 'plates';
+const PART: [string, Muscle[]][] = [['Legs', ['quads', 'hamstrings', 'glutes', 'calves', 'adductors', 'shins']], ['Back', ['back', 'lower back', 'traps']], ['Chest', ['chest']], ['Shoulders', ['shoulders']], ['Arms', ['biceps', 'triceps', 'forearms']], ['Core', ['abs', 'obliques']], ['Other', []]];
+export const partOf = (e: Exercise) => PART.find(([, l]) => l.includes(e.main[0]!))?.[0] ?? 'Other';
+/** Puts a list in groups: legs, back, chest and so on */
+export const byPart = <T>(list: T[], of: (x: T) => Exercise): [string, T[]][] => PART.map(([name]): [string, T[]] => [name, list.filter((x) => partOf(of(x)) == name)]).filter(([, l]) => l.length);
+/** no. 14, or the name it was given */
+export const machineNo = (m: Machine) => /^\d/.test(m.label) ? `no. ${m.label}` : m.label;
+export interface MachineLine { m: Machine; e: Exercise; best?: SetRow; last?: number }
+/** The machines of a gym for each part of the body, with the best set and when it was last used. q searches in the name, the muscles and the number. */
+export function gymMachines(d: Data, gymId: string, q = ''): [string, MachineLine[]][] {
+  const words = q.toLowerCase().replace(/-/g, ' ').split(/\s+/).filter(Boolean);
+  const list = d.machines.filter((m) => m.gymId == gymId).map((m): MachineLine => { const e = exercise(d, m.exerciseId), used = setsFor(d, e.id).filter((s) => s.machineId == m.id); return { m, e, best: best(d, e, 'single', 1, { machineId: m.id })?.set, last: used.length ? Math.max(...used.map((s) => s.at)) : undefined }; })
+    .filter(({ m, e }) => perMachine(e) && words.every((w) => `${e.name} ${e.main.join(' ')} ${m.label}`.toLowerCase().replace(/-/g, ' ').includes(w)))
+    .sort((a, b) => a.e.name.localeCompare(b.e.name) || a.m.label.localeCompare(b.m.label, undefined, { numeric: true }));
+  return byPart(list, (x) => x.e);
+}
 export const machineName = (m: Machine | undefined, d: Data) => m ? `${d.gyms.find((g) => g.id == m.gymId)?.name ?? 'Gym'}${m.label ? `, ${/^\d/.test(m.label) ? 'no. ' : ''}${m.label}` : ''}` : '';
 
 // ---------- Writing sets ----------

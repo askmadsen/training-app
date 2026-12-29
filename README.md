@@ -377,6 +377,8 @@ What you plan to do on which day, for this week and the coming ones.
 </tr>
 </table>
 
+**Body weight, and a plate or dumbbell too?** For back extensions, dips and pull-ups, write what you hold under **Extra kilos**. 0 is only your body.
+
 ### 6.3 Your trainings
 
 <table>
@@ -385,8 +387,8 @@ What you plan to do on which day, for this week and the coming ones.
 <td align="center" width="50%"><img src="docs/images/goal-set-by-set.png" width="260" alt="A goal for each set"></td>
 </tr>
 <tr>
-<td valign="top"><b>Edit a training</b><br>Add several exercises at once, and change order, rest and goals. Copy it to make a similar one.</td>
-<td valign="top"><b>Goals</b><br>The same reps in every set, such as 3 × 8, or <b>set by set</b>, such as 12, 10, 8.</td>
+<td valign="top"><b>Edit a training</b><br>Add several exercises at once, and change order, rest and goals. Copy it to make a similar one. The small figure under <b>Lift</b> shows which muscles it trains.</td>
+<td valign="top"><b>Goals</b><br>Tap the reps beside an exercise, and change them right under it. The same reps in every set, such as 3 × 8, or <b>set by set</b>, such as 12, 10, 8.</td>
 </tr>
 </table>
 
@@ -427,7 +429,7 @@ For example 12, 10, 8 for a while, then 10, 8, 6, then 8, 6, 4, and then from th
 <tr>
 <td valign="top"><b>7.1 Each machine</b><br>Give it the <b>number</b> on its sign. Choose kilos, <b>pounds</b>, blocks or letters. What a block weighs is only for that machine.</td>
 <td valign="top"><b>7.2 While you log</b><br>Choose the machine at the top. It shows <i>last time on this one</i>, and pounds are also shown in kilos.</td>
-<td valign="top"><b>7.3 Your gyms</b><br>Only a name and its machines. Add them here, or let the app learn them as you log.</td>
+<td valign="top"><b>7.3 Your gyms</b><br>The machines for each part of the body, with your <b>best set</b> and when you last used it. Add them here, or let the app learn them as you log.</td>
 </tr>
 </table>
 
@@ -493,7 +495,7 @@ With a [rep plan](#64-rep-plan-change-the-reps-after-some-weeks), only workouts 
 <td align="center" width="50%"><img src="docs/images/old-workout.png" width="260" alt="An old workout with every set"></td>
 </tr>
 <tr>
-<td valign="top"><b>9.1 History</b><br>Workouts and runs in one list.</td>
+<td valign="top"><b>9.1 History</b><br>Workouts, runs and stretching month by month, each with its own colour.</td>
 <td valign="top"><b>9.2 An old workout</b><br>Every set as you did it. <b>Do it again</b> starts the same one.</td>
 </tr>
 <tr>
@@ -742,14 +744,14 @@ So the two agree on the total, but not on how often. The app only counts the min
 </tr>
 <tr>
 <td valign="top"><b>13.1 Overview</b><br>Sets, kilometres and stretching per week, month or year. Tap a bar in the kilometres to see the runs in it.</td>
-<td valign="top"><b>13.2 Then and now</b><br>Pick two dates and compare every number.</td>
+<td valign="top"><b>13.2 Then and now</b><br>Pick two dates and compare every number. What got better is <b>green</b>.</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/images/records-lifting.png" width="260" alt="Lifting records"></td>
 <td align="center"><img src="docs/images/year.png" width="260" alt="Year in review"></td>
 </tr>
 <tr>
-<td valign="top"><b>13.3 Records</b><br>Update by themselves. Every machine has its own record.</td>
+<td valign="top"><b>13.3 Records</b><br>Update by themselves, and are sorted by part of the body. Every machine has its own record.</td>
 <td valign="top"><b>13.4 Your year</b><br>Can be saved as a picture. The PC shows every day of it (<a href="#167-a-whole-year">16.7</a>).</td>
 </tr>
 </table>
