@@ -379,7 +379,7 @@ What you plan to do on which day, for this week and the coming ones.
 
 **Body weight, and a plate or dumbbell too?** For back extensions, dips and pull-ups, write what you hold under **Extra kilos**. 0 is only your body.
 
-**Hand grippers,** such as Captains of Crush: there is one exercise for the **left** hand and one for the **right**, so each has its own records. Write the pounds of the gripper.
+**Hand grippers,** such as Captains of Crush: there is one exercise for the **left** hand and one for the **right**, so each has its own records. Write the kilos on the gripper. Captains of Crush are only rated in pounds, so <b>More</b> shows about how many kilos each one is.
 
 ### 6.3 Your trainings
 
@@ -449,7 +449,7 @@ For example 12, 10, 8 for a while, then 10, 8, 6, then 8, 6, 4, and then from th
 
 Only one leg curl in your gym? Then you never have to give it a number.
 
-**Kilos or pounds:** the app itself uses kilos and kilometres. Pounds are only for machines and dumbbells that are marked in pounds.
+**Kilos or pounds:** the app itself uses kilos and kilometres. Pounds are only for machines and dumbbells that are marked in pounds. They are turned into kilos with the exact number, 1 lb = 0.45359237 kg, so 45 lb is 20.4 kg and not 20.
 
 ---
 
