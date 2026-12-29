@@ -48,8 +48,9 @@ export interface StretchSession extends Row { routineId?: string; name: string; 
 /** One time a stretch was held. time: the seconds really held. n: which set. */
 export interface Hold extends Row { sessionId: string; stretchId: string; side: Side; n: number; time: number; at: number }
 
-export interface WeekDay extends Row { lift?: string; run?: RunKind; stretch?: string; every: 1 | 2; from: string }
-/** One changed day. set: the parts that differ from the weekly plan, the rest follows it. Without set (older rows) the whole day is fixed */
+/** always: the parts chosen for every day, which also count in the weeks an every-other-week day is off */
+export interface WeekDay extends Row { lift?: string; run?: RunKind; stretch?: string; every: 1 | 2; from: string; always?: ('lift' | 'run' | 'stretch')[] }
+/** One changed day. set: the parts that differ from the weekly plan, the rest follows it. Without set (older rows) the training and the run are fixed, and so is stretching if there is any */
 export interface WeekMove extends Row { lift?: string; run?: RunKind; stretch?: string; set?: ('lift' | 'run' | 'stretch')[] }
 
 export interface LiftShow { exerciseId: string; machineId?: string; show: 'single' | 'best' | 'est'; reps: number }

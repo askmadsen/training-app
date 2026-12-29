@@ -1,19 +1,29 @@
 /** My week: a pattern for each weekday, days that were moved, and a calendar file. */
 import { addDays, daysBetween, fromYmd, monday, weekday, ymd } from './dates';
-import type { Data, RunKind, Settings, StretchSession, WeekMove } from './types';
+import type { Data, RunKind, Settings, StretchSession, WeekDay, WeekMove } from './types';
 export interface Plan { lift?: string; run?: RunKind; stretch?: string }
 export const RUN_KINDS: RunKind[] = ['Easy run', 'Long run', 'Intervals', 'Race'];
 const PARTS = ['lift', 'run', 'stretch'] as const;
+export type Part = (typeof PARTS)[number];
+/** The parts of a changed day that do not follow the weekly plan */
+const fixed = (m: WeekMove): Part[] => m.set ?? PARTS.filter((k) => k != 'stretch' || m.stretch);
 /** What the weekly plan says for a day */
 function patternFor(d: Data, date: string): Plan {
-  const w = d.weekdays.find((x) => x.id == String(weekday(date))); if (!w || date < monday(w.from)) return {}; if (w.every == 2 && Math.round(daysBetween(monday(w.from), monday(date)) / 7) % 2) return {}; return { lift: w.lift, run: w.run, stretch: w.stretch };
+  const w = d.weekdays.find((x) => x.id == String(weekday(date))); if (!w) return {}; const weeks = Math.round(daysBetween(monday(w.from), monday(date)) / 7), on = weeks >= 0 && !(w.every == 2 && weeks % 2);
+  const of = <K extends Part>(k: K): Plan[K] => on || (w.every == 2 && weeks >= -1 && w.always?.includes(k)) ? w[k] : undefined; return { lift: of('lift'), run: of('run'), stretch: of('stretch') };
 }
 /** What is planned on a day. What was changed for that one day wins over the weekly plan, and the rest follows it. */
 export function planFor(d: Data, date: string): Plan {
-  const m = d.moves.find((x) => x.id == date), p = patternFor(d, date), of = <K extends keyof Plan>(k: K): Plan[K] => (m && (!m.set || m.set.includes(k)) ? m : p)[k]; return { lift: of('lift'), run: of('run'), stretch: of('stretch') };
+  const m = d.moves.find((x) => x.id == date), p = patternFor(d, date), of = <K extends Part>(k: K): Plan[K] => (m && fixed(m).includes(k) ? m : p)[k]; return { lift: of('lift'), run: of('run'), stretch: of('stretch') };
 }
 /** The row for one changed day. Only what differs from the weekly plan is fixed, so something added to every week later still shows. */
 export function onlyOn(d: Data, date: string, v: Plan): WeekMove { const p = patternFor(d, date); return { id: date, lift: v.lift, run: v.run, stretch: v.stretch, set: PARTS.filter((k) => (v[k] || undefined) != (p[k] || undefined)) }; }
+/** The same training, run or stretching on all seven days. The other parts of each day stay. */
+export const everyDay = (d: Data, k: Part, v: string | undefined, today: string): WeekDay[] => Array.from({ length: 7 }, (_, i) => { const w = d.weekdays.find((x) => x.id == String(i)); return { every: 1, from: today, ...w, id: String(i), [k]: v, always: [...(w?.always ?? []).filter((x) => x != k), ...(v ? [k] : [])] } as WeekDay; });
+/** What is on all seven days, null when the days are not the same */
+export const sameEveryDay = (d: Data, k: Part): string | undefined | null => { const all = Array.from({ length: 7 }, (_, i) => { const w = d.weekdays.find((x) => x.id == String(i)), v = w?.[k] || undefined; return v && w!.every == 2 && !w!.always?.includes(k) ? null : v; }); return all.every((x) => x === all[0]) ? all[0] : null; };
+/** The last choice wins: when a part of the weekly plan is chosen, the coming days that were changed once follow it again for that part */
+export const followAgain = (d: Data, k: Part, days: number[], today: string): WeekMove[] => d.moves.filter((m) => m.id >= today && days.includes(weekday(m.id)) && fixed(m).includes(k)).map((m) => ({ ...m, [k]: undefined, set: fixed(m).filter((x) => x != k) }));
 export interface PlannedDay { date: string; lift?: { id: string; name: string; done: boolean }; run?: { kind: RunKind; done: boolean }; stretch?: { id: string; name: string; done: boolean }; stretched: StretchSession[]; workouts: string[]; runs: string[]; dist: number; sets: number }
 /** s: what is switched off in the settings is not shown, but kept for when it is switched on again */
 export function dayOf(d: Data, date: string, s?: Pick<Settings, 'use' | 'stretch'>): PlannedDay {

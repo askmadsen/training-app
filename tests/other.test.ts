@@ -23,7 +23,14 @@ describe('my week', () => {
     every(); expect(W.planFor(d, thu)).toEqual({ lift: 'pull', run: undefined, stretch: 'q' }); expect(W.planFor(d, '2026-12-31')).toEqual({ lift: undefined, run: undefined, stretch: 'q' });
     d.moves = [W.onlyOn(d, thu, { lift: 'pull' })]; expect(W.planFor(d, thu).stretch).toBeUndefined(); // no stretching, chosen for that day
     d.weekdays = []; d.moves = [W.onlyOn(d, thu, { lift: 'pull' })]; d.moves = W.moveDay(d, thu, '2026-12-25'); every(); expect(W.planFor(d, thu)).toEqual({ lift: undefined, run: undefined, stretch: 'q' }); expect(W.planFor(d, '2026-12-25')).toEqual({ lift: 'pull', run: undefined, stretch: 'q' });
-    d.moves = [{ id: thu, lift: 'pull' }]; expect(W.planFor(d, thu).stretch).toBeUndefined(); // a row from before stays as it was
+    d.moves = [{ id: thu, lift: 'pull' }]; expect(W.planFor(d, thu)).toEqual({ lift: 'pull', run: undefined, stretch: 'q' }); // a row from before does not hide stretching
+  });
+  it('uses something on all seven days, and the last choice wins', () => {
+    const d = base(), thu = '2026-12-24', put = (rows: typeof d.moves) => { d.moves = d.moves.map((m) => rows.find((x) => x.id == m.id) ?? m); }; d.moves = [{ id: thu }, { id: '2026-12-10' }, W.onlyOn(d, '2026-12-31', { lift: 'pull', stretch: 'x' })];
+    expect(W.sameEveryDay(d, 'lift')).toBeNull(); expect(W.sameEveryDay(d, 'stretch')).toBeUndefined(); d.weekdays = d.weekdays.map((w) => ({ ...w, every: 2 as const })); d.weekdays = W.everyDay(d, 'stretch', 'q', thu);
+    for (let i = 0; i < 7; i++) expect(W.planFor(d, `2026-12-${21 + i}`).stretch).toBe('q'); expect(W.planFor(d, '2026-12-31').stretch).toBe('x'); expect(W.sameEveryDay(d, 'stretch')).toBe('q');
+    put(W.followAgain(d, 'stretch', [3], thu)); expect(W.planFor(d, '2026-12-31')).toMatchObject({ stretch: 'q' }); expect(W.planFor(d, thu).lift).toBeUndefined(); put(W.followAgain(d, 'lift', [3], thu)); expect([W.planFor(d, thu).lift, W.planFor(d, '2026-12-31').lift]).toContain('pull'); expect(d.moves.find((m) => m.id == '2026-12-10')!.set).toBeUndefined();
+    d.weekdays = W.everyDay(d, 'stretch', undefined, thu); expect(W.planFor(d, '2026-12-22').stretch).toBeUndefined();
   });
   it('ticks off a day with both only when both are done', () => { const d = base(); const day = () => W.allDone(W.dayOf(d, '2026-12-24')); expect(day()).toBe(false); did(d, '2026-12-24', 'squat', [[5, 100]], { trainingId: 'pull' }); expect(day()).toBe(false); d.runs = [{ id: 'r', name: '', type: 'running', start: at('2026-12-24', 7), time: 1, elapsed: 1, dist: 5000, laps: [] }]; expect(day()).toBe(true); });
   it('ticks itself off', () => { const d = base(); did(d, '2026-12-24', 'squat', [[5, 100]], { trainingId: 'pull' }); expect(W.dayOf(d, '2026-12-24')).toMatchObject({ lift: { done: true }, run: { done: false }, sets: 1 }); d.runs = [{ id: 'r', name: '', type: 'running', start: at('2026-12-24', 7), time: 1, elapsed: 1, dist: 5000, laps: [] }]; expect(W.dayOf(d, '2026-12-24').run!.done).toBe(true); });
