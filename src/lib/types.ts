@@ -10,7 +10,7 @@ export type Raise = 'all' | 'last';
 export interface MoreRule { on: boolean; workouts: number; days: number; raise: Raise }
 
 export interface Exercise extends Row { name: string; main: Muscle[]; help: Muscle[]; equip: Equip; count: Count; own?: boolean; gymId?: string; note?: string; rest?: number; unit?: 'kg' | 'lb'; step?: number; less?: boolean; more?: Partial<MoreRule>; mergedInto?: string }
-export interface Gym extends Row { name: string; bars?: string; dumbbells?: string }
+export interface Gym extends Row { name: string }
 export interface Machine extends Row { exerciseId: string; gymId: string; label: string; unit: Unit; from: number; to: number; step: number; kilos?: Record<string, number> }
 
 export interface RepPlan { on: boolean; exerciseIds: string[]; steps: number[][]; every: number; count: 'training' | 'all'; auto: boolean; wait: boolean; step: number; since: number }

@@ -25,21 +25,23 @@ async function begin(name: string, items: WorkoutItem[], trainingId?: string): P
   const old = active(store.data); if (old && await finish(old)) store.say(`${old.name} was finished`);
   const w: Workout = { id: newId(), name, trainingId, gymId: gymNow(), start: Date.now(), items }; await store.put('workouts', w); void navigator.storage?.persist?.(); return w;
 }
+/** To the first exercise at once. The list is behind it, one step back. */
+const toFirst = (w: Workout, replace = false) => { go('workout', replace); if (w.items.length) go('log/0'); };
 export const startEmpty = async () => { await begin('Workout', []); go('workout'); go('pick/workout'); };
 /** Starts a training. When its rep plan is due, that is asked first. */
 export async function startTraining(t: Training) {
   if (planState(store.data, t, Date.now())?.due) { if (!t.plan!.auto) return go(`planask/${t.id}`); return startStep(t); }
-  await begin(t.name, itemsFor(store.data, t, gymNow()), t.id); go('workout');
+  toFirst(await begin(t.name, itemsFor(store.data, t, gymNow()), t.id));
 }
-export const startSame = async (t: Training) => { await begin(t.name, itemsFor(store.data, t, gymNow()), t.id); go('workout', true); };
+export const startSame = async (t: Training) => toFirst(await begin(t.name, itemsFor(store.data, t, gymNow()), t.id), true);
 /** The next step of a rep plan, with new weights filled in */
 export async function startStep(t: Training, replace = false) {
   const step = planState(store.data, t, Date.now())!.next, next: Training = { ...t, plan: { ...t.plan!, step, since: Date.now() - 1 } }, before = store.data;
   await store.put('trainings', next); const items = itemsFor(store.data, next, gymNow()).map((i) => next.plan!.exerciseIds.includes(i.exerciseId) ? { ...i, planned: planWeights(before, t, i.exerciseId, i.goal, i.machineId).weights, justStepped: true } : i);
-  await begin(t.name, items, t.id); go('workout', replace);
+  toFirst(await begin(t.name, items, t.id), replace);
 }
 /** The same workout again */
-export async function again(w: Workout) { const t = store.data.trainings.find((x) => x.id == w.trainingId); if (t) return startTraining(t); await begin(w.name, w.items.filter((i) => !i.skipped).map(({ exerciseId, goal, machineId }) => ({ exerciseId, goal, machineId: store.data.machines.some((m) => m.id == machineId && m.gymId == gymNow()) ? machineId : machineFor(store.data, exerciseId, gymNow())?.id }))); go('workout'); }
+export async function again(w: Workout) { const t = store.data.trainings.find((x) => x.id == w.trainingId); if (t) return startTraining(t); toFirst(await begin(w.name, w.items.filter((i) => !i.skipped).map(({ exerciseId, goal, machineId }) => ({ exerciseId, goal, machineId: store.data.machines.some((m) => m.id == machineId && m.gymId == gymNow()) ? machineId : machineFor(store.data, exerciseId, gymNow())?.id })))); }
 
 export const editItem = (w: Workout, i: number, change: Partial<WorkoutItem>) => store.put('workouts', { ...w, items: w.items.map((x, k) => k == i ? { ...x, ...change } : x) });
 export async function saveSet(w: Workout, item: WorkoutItem, v: { reps: number; weight: number; unit: Unit }, old?: SetRow) {

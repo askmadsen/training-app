@@ -22,8 +22,7 @@ Version 1 is built (28 Dec 2026).
 - [ ] Send me what **What does Garmin give?** shows, but never your Garmin key
 - [ ] **Try [stretching](README.md#12-stretching):** are the drawings clear, and is 10 seconds enough to get ready?
 - [ ] **Read the [guide](README.md)** and approve it, or say what to change
-- [ ] **Make the repository on GitHub:** public, called `training-app`, and empty (no README, licence or `.gitignore`)
-- [ ] In the repository: **Settings → Pages → Source: GitHub Actions**
+- [x] **Make the repository on GitHub,** with Pages turned on. The app is online (29 Dec 2026)
 
 **Me, when you have approved**
 
@@ -67,6 +66,7 @@ All of it can be drawn from what the app already saves. Size: S = small, M = med
 
 ## Done
 
+- [x] Faster logging: Start opens the first exercise, the rest runs on the same page, several exercises are added at once, and gyms are only a name and machines (29 Dec 2026)
 - [x] Gyms, machines, exercises and logging checked for errors, and the ones found are fixed (29 Dec 2026)
 - [x] Best times only for runs of that distance, *last used* on shoes, runs kept apart from trained muscles, and clearer graphs in Stats (29 Dec 2026)
 - [x] Stretching built, with your own stretches as the ready-made routine (28 Dec 2026)

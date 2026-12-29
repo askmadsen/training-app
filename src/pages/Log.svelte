@@ -26,7 +26,7 @@
     try { if (needs) { const x = await newMachine(e, unit, w.gymId); await editItem(w, i, { machineId: x.id }); it = { ...item, machineId: x.id }; ww = { ...w, items: w.items.map((y, k) => k == i ? it : y) }; }
       await saveSet(ww, it, v, was); own = { key: '' }; edit = undefined; chosen = undefined; if (was || wid) return;
       const next = nextUp(ww, i); if (next == null) { store.stopRest(); go('workout', true); return; }
-      if (pause) { const ne = exercise(d, ww.items[next]!.exerciseId), k = setsOf(store.data, w.id, ne.id).length, lt = lastTime(store.data, ww, ww.items[next]!)?.sets[k]; store.startRest(pause, `log/${next}`, `${ne.name}, set ${k + 1}`, lt && `Set ${k + 1} last time: ${fmtSet(lt, ne)}`); go('rest', true); } else if (next != i) go(`log/${next}`, true); }
+      if (pause) { const ne = exercise(d, ww.items[next]!.exerciseId), k = setsOf(store.data, w.id, ne.id).length, lt = lastTime(store.data, ww, ww.items[next]!)?.sets[k]; store.startRest(pause, `log/${next}`, `${ne.name}, set ${k + 1}`, lt && `Set ${k + 1} last time: ${fmtSet(lt, ne)}`); } if (next != i) go(`log/${next}`, true); }
     finally { saving = false; }
   }
   async function remove(s: SetRow) { edit = undefined; await store.remove({ sets: [s.id] }, `Set ${sets.indexOf(s) + 1} removed`); }

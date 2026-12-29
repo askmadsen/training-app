@@ -202,7 +202,7 @@ You are right to be careful here. "50" on one machine is not "50" on another, an
 **Details that are easy to get wrong**
 
 - Dumbbells are counted **per hand**, and the app says so
-- A barbell weight **includes the bar**. Each gym can have bars of 20, 15 and 10 kg
+- A barbell weight **includes the bar**.
 - On a machine that *helps* you, such as assisted pull-ups, **less weight is better**, so records turn around
 - One arm at a time: reps are per side
 - Pounds are saved as you wrote them, and shown in kilos beside. The rest of the app is always in kilos
@@ -297,7 +297,7 @@ Each run has Garmin's own number, so it is never counted twice. If you correct a
 ```
 Profile         height, figure, hair, what I use the app for, normal rest
 WeightEntry     date, kg, source
-Gym             name, bars, smallest plate
+Gym             name
 Exercise        name, main muscles, helping muscles, equipment, how weight is counted, own or from the list
 Machine         exercise, gym, its number or name, unit (kg, lb, block, letter), from, to, step, optional kilos per number
 Training        name, colour, exercises in order, each with a list of goal reps, one per set

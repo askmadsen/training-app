@@ -18,9 +18,11 @@ class Store {
   settings = $derived.by<Settings>(() => ({ ...DEFAULTS, ...Object.fromEntries(this.data.settings.map((r) => [r.id, r.value])) }));
   /** The rest after a set. Kept on the device, so it goes on when the app was closed. */
   rest = $state.raw<{ until: number; total: number; next: string; text: string; last?: string } | undefined>();
-  startRest(seconds: number, next: string, text: string, last?: string) { this.rest = { until: Date.now() + seconds * 1000, total: seconds, next, text, last }; void local.set('rest', this.rest); }
+  /** The rest has ended, and the next set is not saved yet */
+  rested = $state(false);
+  startRest(seconds: number, next: string, text: string, last?: string) { this.rested = false; this.rest = { until: Date.now() + seconds * 1000, total: seconds, next, text, last }; void local.set('rest', this.rest); }
   addRest(s: number) { if (!this.rest) return; this.rest = { ...this.rest, until: this.rest.until + s * 1000, total: Math.max(15, this.rest.total + s) }; void local.set('rest', this.rest); }
-  stopRest() { if (!this.rest) return; this.rest = undefined; void local.del('rest'); }
+  stopRest() { this.rested = false; if (!this.rest) return; this.rest = undefined; void local.del('rest'); }
   /** Rows that were removed. Kept, so a run from Garmin or an old backup does not bring them back. */
   gone = new Map<string, Row>();
   #timer: ReturnType<typeof setTimeout> | undefined;

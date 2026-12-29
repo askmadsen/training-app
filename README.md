@@ -264,7 +264,7 @@ What you plan to do on which day, for this week and the coming ones.
 <td align="center" width="33%"><img src="docs/images/continue-workout.png" width="240" alt="Continuing an unfinished workout"></td>
 </tr>
 <tr>
-<td valign="top"><b>From a training</b><br>Tap <b>Start</b> on Push, Pull, Legs or your own.</td>
+<td valign="top"><b>From a training</b><br>Tap <b>Start</b> on Push, Pull, Legs or your own. The first exercise opens, ready to log. The arrow at the top shows the whole list.</td>
 <td valign="top"><b>Without a plan</b><br><b>Empty workout</b> lists the exercises you use most.</td>
 <td valign="top"><b>Continue</b><br>Closed the app halfway? Nothing is lost, and it waits on the front page.</td>
 </tr>
@@ -286,6 +286,10 @@ What you plan to do on which day, for this week and the coming ones.
 </tr>
 </table>
 
+**Faster than pen and paper:** if you do the same as last time, a whole workout is one tap for each set. The rest starts by itself, and the next set or exercise is already filled in.
+
+<p align="center"><img src="docs/images/log-while-resting.png" width="260" alt="Resting, with the next set filled in below"></p>
+
 **How sets are written:** always reps × weight, one set after the other: `12 × 22, 10 × 26, 8 × 28 kg`. It is the same in the whole app.
 
 ### 5.3 The workout and the rest
@@ -298,7 +302,7 @@ What you plan to do on which day, for this week and the coming ones.
 </tr>
 <tr>
 <td valign="top"><b>The list</b><br>Done, next and still to do. Do them in any order.</td>
-<td valign="top"><b>Rest timer</b><br>Starts by itself, and shows what comes next. The screen stays on while you rest.</td>
+<td valign="top"><b>Rest timer</b><br>Starts by itself on top of the page, with the next set filled in below. Ready early? Just save the next set. Tap the time for this large clock. The screen stays on while you rest.</td>
 <td valign="top"><b>One exercise</b><br>Its muscles, last time, best set and your own note, for example the height of the rack.</td>
 </tr>
 </table>
@@ -381,7 +385,7 @@ What you plan to do on which day, for this week and the coming ones.
 <td align="center" width="50%"><img src="docs/images/goal-set-by-set.png" width="260" alt="A goal for each set"></td>
 </tr>
 <tr>
-<td valign="top"><b>Edit a training</b><br>Exercises, order, rest and goals. Copy it to make a similar one.</td>
+<td valign="top"><b>Edit a training</b><br>Add several exercises at once, and change order, rest and goals. Copy it to make a similar one.</td>
 <td valign="top"><b>Goals</b><br>The same reps in every set, such as 3 × 8, or <b>set by set</b>, such as 12, 10, 8.</td>
 </tr>
 </table>
@@ -415,12 +419,12 @@ For example 12, 10, 8 for a while, then 10, 8, 6, then 8, 6, 4, and then from th
 <tr>
 <td align="center" width="33%"><img src="docs/images/machine.png" width="240" alt="Three leg curl machines"></td>
 <td align="center" width="33%"><img src="docs/images/machine-other-gym.png" width="240" alt="A machine in pounds"></td>
-<td align="center" width="33%"><img src="docs/images/gyms.png" width="240" alt="Gyms and their equipment"></td>
+<td align="center" width="33%"><img src="docs/images/gyms.png" width="240" alt="Gyms and their machines"></td>
 </tr>
 <tr>
 <td valign="top"><b>7.1 Each machine</b><br>Give it the <b>number</b> on its sign. Choose kilos, <b>pounds</b>, blocks or letters. What a block weighs is only for that machine.</td>
 <td valign="top"><b>7.2 While you log</b><br>Choose the machine at the top. It shows <i>last time on this one</i>, and pounds are also shown in kilos.</td>
-<td valign="top"><b>7.3 Your gyms</b><br>Bars, plates and machines. The app learns them as you log.</td>
+<td valign="top"><b>7.3 Your gyms</b><br>Only a name and its machines. Add them here, or let the app learn them as you log.</td>
 </tr>
 </table>
 
@@ -429,6 +433,8 @@ For example 12, 10, 8 for a while, then 10, 8, 6, then 8, 6, 4, and then from th
 | Sets, reps, trained muscles, history | ✅ | |
 | Records, progress, *ready for more weight* | Free weights | Machines |
 | Kilos in total | Free weights and known kilos | Blocks are left out, never guessed |
+
+**Only machines belong to a gym.** Bench press, dumbbells, push-ups and pull-ups are the same everywhere. A special machine that only one gym has can be marked **Only at** that gym, and then it does not show up in the others.
 
 Only one leg curl in your gym? Then you never have to give it a number.
 
@@ -697,7 +703,7 @@ So the two agree on the total, but not on how often. The app only counts the min
 
 - **My week:** put a routine on a day. It is pink, ticks itself off, and can go in your phone's calendar.
 - **History:** old sessions, among your workouts and runs.
-- **Stats:** minutes per week and per muscle, also on the PC.
+- **Stats:** minutes per week, month or year, and per muscle, also on the PC.
 - **Backup:** included, also as a spreadsheet with one row per stretch.
 - **Settings:** the goal, the time to get ready, sound, and going on by itself.
 - **The figure has no hip flexors, outer thigh or feet.** They are only in the lists.
