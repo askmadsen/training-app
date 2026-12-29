@@ -18,7 +18,7 @@ Version 1 is built (28 Dec 2026).
 **You, from 29 Dec**
 
 - [x] **Test Garmin** on the PC: it fetches runs (29 Dec 2026)
-- [ ] **Set up the connector on Cloudflare,** by following [the guide](README.md#141-connect-garmin), part 2, way B
+- [x] **Set up the connector on Cloudflare,** from the PC (29 Dec 2026)
 - [ ] Send me what **What does Garmin give?** shows, but never your Garmin key
 - [ ] **Try [stretching](README.md#12-stretching):** are the drawings clear, and is 10 seconds enough to get ready?
 - [ ] **Read the [guide](README.md)** and approve it, or say what to change

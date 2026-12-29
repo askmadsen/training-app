@@ -70,9 +70,9 @@ npm run dev
 
 Open the address it shows, normally <http://localhost:5173>. To look around first, choose **Look around with made-up data**. That has its own storage, so your own data is never touched.
 
-### 1.2 On your phone and everywhere, when it is on GitHub
+### 1.2 On your phone and everywhere
 
-The app then gets an address of its own, which you add like a normal app. [How to put it there](docs/DEVELOPMENT.md#put-it-on-github).
+Open **<https://askmadsen.github.io/training-app/>**, and add it like a normal app:
 
 - **iPhone** (Safari): **Share → Add to Home Screen**.
 - **Android** (Chrome): **⋮ → Add to Home screen → Install**.
@@ -827,7 +827,7 @@ With many runs, the app may say that **Garmin asks for a break**. Nothing is los
 #### Part 4: Your other device
 
 1. On the first device: **⚙ → Runs and sync → Add another device**. A code is shown.
-2. On the other: open the app. On a phone, [add it to the home screen](#12-on-your-phone-and-everywhere-when-it-is-on-github) first, and open it from there. Then **Run → Connect Garmin → I have a connector**.
+2. On the other: open the app. On a phone, [add it to the home screen](#12-on-your-phone-and-everywhere) first, and open it from there. Then **Run → Connect Garmin → I have a connector**.
 3. Scan the code there. A PC without a camera? Use **Copy the link**, send it to yourself, and paste it.
 
 **Many old runs?** Move a backup file to the second device before you scan. Then it does not have to fetch them all again.
@@ -1003,11 +1003,11 @@ One square per day: orange for lifting, blue for running, both colours when you 
 | Stretching | **Built.** Tested by itself in Chrome, with the timer |
 | Working without internet | **Built and tested** in Chrome |
 | Running and sync | **Built.** Tested with made-up runs. The reader for watch files is also checked against real files from Garmin watches |
-| Your real Garmin data | **Fetches runs** with a real key, on a PC. Not every field is checked yet, so some names may need a fix |
+| Your real Garmin data | **Fetches runs** with a real key. Not every field is checked yet, so some names may need a fix |
 | Old runs | **Not known** how far back Garmin lets you go |
-| The connector on Cloudflare | **Not tested** |
+| The connector on Cloudflare | **Works,** sent from a PC (way B). The *Open Cloudflare* button (way A) is **not tested** |
 | Real iPhone and Android phones | **Not tested.** Also not the camera, the timer sounds or adding to a real calendar |
-| Public address | Not yet. The code may be used by anyone ([MIT](LICENSE)) |
+| Public address | <https://askmadsen.github.io/training-app/>. The code may be used by anyone ([MIT](LICENSE)) |
 
 **Not in the app, but drawn:** [10 more ideas](docs/mockups/README.md#more-ideas), such as warm-up sets, plates on the bar and a monthly calendar.
 
