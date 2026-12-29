@@ -144,11 +144,12 @@ export const snoozeUntil = (d: Data, e: Exercise, machineId?: string) => ({ key:
 // ---------- Rep plan ----------
 export const BREAK_DAYS = 14, BREAK_EXTRA = 2;
 export interface PlanState { done: number; due: boolean; waiting: number; next: number }
+const counts = (t: Training, w: Workout) => t.plan!.count == 'all' || w.trainingId == t.id || !!w.trainingId && !!t.plan!.also?.includes(w.trainingId);
 /** How far a rep plan is. After a break, two more workouts are needed before it changes. */
 export function planState(d: Data, t: Training, now: number): PlanState | undefined {
   const p = t.plan; if (!p?.on || p.steps.length < 2) return;
-  const list = finished(d).filter((w) => w.start >= p.since && (p.count == 'all' || w.trainingId == t.id)).map((w) => w.start).reverse(), done = list.length; let after = Infinity;
-  if (p.wait) { const every = finished(d).filter((w) => p.count == 'all' || w.trainingId == t.id).map((w) => w.start).reverse(); for (let i = every.length - 1, k = 0; i >= 0; i--, k++) { const next = every[i + 1] ?? now; if (next >= p.since && daysAgo(every[i]!, next) >= BREAK_DAYS) { after = k; break; } } }
+  const list = finished(d).filter((w) => w.start >= p.since && counts(t, w)).map((w) => w.start).reverse(), done = list.length; let after = Infinity;
+  if (p.wait) { const every = finished(d).filter((w) => counts(t, w)).map((w) => w.start).reverse(); for (let i = every.length - 1, k = 0; i >= 0; i--, k++) { const next = every[i + 1] ?? now; if (next >= p.since && daysAgo(every[i]!, next) >= BREAK_DAYS) { after = k; break; } } }
   const waiting = Math.max(0, BREAK_EXTRA - after);
   return { done, due: done >= p.every && !waiting, waiting: done >= p.every ? waiting : 0, next: (p.step + 1) % p.steps.length };
 }

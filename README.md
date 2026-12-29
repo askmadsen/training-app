@@ -400,11 +400,12 @@ For example 12, 10, 8 for a while, then 10, 8, 6, then 8, 6, 4, and then from th
 <td align="center" width="50%"><img src="docs/images/rep-plan-next-step.png" width="260" alt="Time for the next step"></td>
 </tr>
 <tr>
-<td valign="top"><b>Set it up</b><br>Your own steps, for the exercises you choose. Change after 6 workouts, or any number, of this training or of all.</td>
+<td valign="top"><b>Set it up</b><br>Your own steps, for the exercises you choose. Change after 6 workouts, or any number, and choose <b>which trainings count</b>.</td>
 <td valign="top"><b>When it is time</b><br>The app asks, with new weights filled in. Or let it change by itself.</td>
 </tr>
 </table>
 
+- **Which workouts count:** tick the trainings that count together, for example *Push* and *Pull*, and leave the others out. It goes both ways. Each training still has its own steps. Or count all workouts.
 - **New weights:** each set gets the weight you last used for that many reps. Reps you have not done before get one step more.
 - **After a break** of 14 days it waits, and you do 2 more workouts before it changes.
 - **Off** until you turn it on, under **Edit** in a training.
