@@ -47,7 +47,7 @@ They are [in the plan](training-app-plan.md#still-to-decide): front page, more w
 - [ ] Pictures of Garmin's and Cloudflare's own pages in the guide
 - [ ] Make the page for one run cleaner, once real runs are in it
 
-### More statistics (the most important next step)
+### More statistics (chosen after some weeks of use)
 
 All of it can be drawn from what the app already saves. Size: S = small, M = medium. Suggested order:
 
