@@ -170,8 +170,10 @@ export const BUILTIN: Exercise[] = LIST.split('\n').map((line) => {
   const [name = '', main = '', help = '', e = 'o', c = ''] = line.split('|'), equip = EQUIP[e]!;
   return { id: slug(name), name, main: main.split(',').filter(Boolean) as Muscle[], help: help.split(',').filter(Boolean) as Muscle[], equip, count: c && c != 'less' ? c as Count : COUNT[equip], ...(c == 'less' ? { less: true } : {}) };
 });
+/** On an assisted machine the weight helps you, so less is better. The name tells, unless the user said something else. A band is written as help on body weight instead. */
+export const helps = (name: string, count: Count) => (count == 'stack' || count == 'plates') && /assist|gravitron/i.test(name);
 /** Built-in exercises, with what the user changed on top, and own ones after. Joined ones are left out. */
-export const allExercises = (own: Exercise[]): Exercise[] => { const m = new Map(BUILTIN.map((e) => [e.id, e])); for (const e of own) m.set(e.id, { ...m.get(e.id), ...e }); return [...m.values()].filter((e) => !e.mergedInto); };
+export const allExercises = (own: Exercise[]): Exercise[] => { const m = new Map(BUILTIN.map((e) => [e.id, e])); for (const e of own) { const x = { ...m.get(e.id), ...e }; m.set(e.id, x.less == null && helps(x.name, x.count) ? { ...x, less: true } : x); } return [...m.values()].filter((e) => !e.mergedInto); };
 
 // ---------- Guess muscles and way of counting from a name ----------
 const GUESS: [RegExp, Muscle[], Muscle[]][] = [
@@ -182,18 +184,18 @@ const GUESS: [RegExp, Muscle[], Muscle[]][] = [
   [/tricep|push.?down|skull|extension|kickback/, ['triceps'], []], [/dip/, ['triceps'], ['chest', 'shoulders']], [/shoulder|overhead|military|delt|lateral|side raise|front raise|arnold/, ['shoulders'], ['triceps']], [/fly|flye|pec|butterfly/, ['chest'], ['shoulders']], [/bench|chest|push.?up|press/, ['chest'], ['shoulders', 'triceps']],
   [/twist|oblique|side bend|woodchop|rotat|torso/, ['obliques'], ['abs']], [/crunch|sit.?up|\babs?\b|plank|core|leg raise|knee raise|hollow/, ['abs'], ['obliques']],
 ];
-export function guess(name: string): Pick<Exercise, 'main' | 'help' | 'equip' | 'count'> {
+export function guess(name: string): Pick<Exercise, 'main' | 'help' | 'equip' | 'count' | 'less'> {
   const n = name.toLowerCase(), hit = GUESS.find(([r]) => r.test(n));
-  const equip: Equip = /barbell|\bbar\b|ez/.test(n) ? 'barbell' : /dumbbell|\bdb\b/.test(n) ? 'dumbbell' : /cable|rope|pushdown|pulldown/.test(n) ? 'cable' : /machine|smith|plate|pec deck|leg press|leg curl|leg ext|hack|sled|lever/.test(n) ? 'machine' : /push.?up|pull.?up|chin.?up|dip|plank|sit.?up|crunch|hang|bodyweight/.test(n) ? 'body' : /kettlebell/.test(n) ? 'other' : 'machine';
+  const equip: Equip = /barbell|\bbar\b|ez/.test(n) ? 'barbell' : /dumbbell|\bdb\b/.test(n) ? 'dumbbell' : /cable|rope|pushdown|pulldown/.test(n) ? 'cable' : /machine|smith|plate|pec deck|leg press|leg curl|leg ext|hack|sled|lever/.test(n) ? 'machine' : /assist|gravitron/.test(n) && !/\bband/.test(n) ? 'machine' : /push.?up|pull.?up|chin.?up|dip|plank|sit.?up|crunch|hang|bodyweight/.test(n) ? 'body' : /kettlebell/.test(n) ? 'other' : 'machine';
   const count: Count = /plank|hold|wall sit|stretch|hang\b/.test(n) ? 'time' : /plate|smith|hack|sled/.test(n) ? 'plates' : COUNT[equip];
-  return { main: hit?.[1] ?? [], help: hit?.[2] ?? [], equip, count };
+  return { main: hit?.[1] ?? [], help: hit?.[2] ?? [], equip, count, ...(helps(n, count) ? { less: true } : {}) };
 }
 const SAME: Record<string, string> = { sitting: 'seated', pullup: 'pullups', pushup: 'pushups', db: 'dumbbell', bb: 'barbell', rdl: 'romanian', lats: 'lat', flye: 'fly', legs: 'leg', hamstring: 'leg', military: 'overhead', ohp: 'overhead', bicep: 'biceps', tricep: 'triceps', benchpress: 'bench' };
 const words = (s: string) => s.toLowerCase().replace(/(pull|push|chin|sit|step)[- ]ups?/g, '$1ups').replace(/[^a-zæøå0-9 ]/g, ' ').split(/\s+/).filter((w) => w && !['the', 'machine', 'with', 'a'].includes(w)).map((w) => SAME[w] ?? w);
 /** 0 to 1: how much two names look alike */
 export function alike(a: string, b: string) { const A = new Set(words(a)), B = new Set(words(b)); if (!A.size || !B.size) return 0; let n = 0; for (const w of A) if (B.has(w)) n++; return 2 * n / (A.size + B.size); }
-/** An exercise that already exists under nearly the same name */
-export const similar = (name: string, list: Exercise[]) => list.map((e) => ({ e, s: e.name.toLowerCase() == name.trim().toLowerCase() ? 2 : alike(name, e.name) })).filter((x) => x.s >= .75).sort((a, b) => b.s - a.s)[0]?.e;
+/** An exercise that already exists under nearly the same name. With help and without is never the same. */
+export const similar = (name: string, list: Exercise[]) => list.filter((e) => /assist|gravitron/i.test(e.name) == /assist|gravitron/i.test(name)).map((e) => ({ e, s: e.name.toLowerCase() == name.trim().toLowerCase() ? 2 : alike(name, e.name) })).filter((x) => x.s >= .75).sort((a, b) => b.s - a.s)[0]?.e;
 export function search(q: string, list: Exercise[]) {
   const w = q.toLowerCase().trim().split(/\s+/).filter(Boolean); if (!w.length) return list;
   const hay = (e: Exercise) => `${e.name} ${e.main.join(' ')} ${e.equip}`.toLowerCase().replace(/-/g, ' ');

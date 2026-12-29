@@ -438,6 +438,8 @@ For example 12, 10, 8 for a while, then 10, 8, 6, then 8, 6, 4, and then from th
 
 **In a training:** tap **+ Add exercises**, and the machines you added are listed first under **Your machines**. The training remembers the one you choose. In another gym it uses the machine there.
 
+**Assisted machines** help you, so **less weight is better**. The app knows it from the word *assisted* in the name, and you can change it under **The machine helps**. Records, progress and *ready for less help* then go the other way.
+
 Only one leg curl in your gym? Then you never have to give it a number.
 
 **Kilos or pounds:** the app itself uses kilos and kilometres. Pounds are only for machines and dumbbells that are marked in pounds.
