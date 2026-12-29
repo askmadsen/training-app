@@ -1,0 +1,15 @@
+{
+  "name": "training-connector",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Fetches your own runs from Garmin and hands them to the training app.",
+  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
+  "devDependencies": { "wrangler": "^4.0.0" },
+  "cloudflare": {
+    "bindings": {
+      "GARMIN_KEY": { "description": "The key you made at Garmin: connect.garmin.com/app/settings/personalApiToken" },
+      "APP_CODE": { "description": "The app code from the app: Run → Connect Garmin → step 2" }
+    }
+  }
+}

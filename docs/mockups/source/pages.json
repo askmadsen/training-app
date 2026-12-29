@@ -1,0 +1,51 @@
+{
+  "folders": {"1": "app"},
+  "pc": [
+    ["pc-1-you", "fit-pc-you"],
+    ["pc-2-your-own-front-page", "fit-pc-custom"],
+    ["pc-3-my-week", "fit-pc-week"],
+    ["pc-4-lifting", "fit-pc-lift"],
+    ["pc-5-running", "fit-pc-run"],
+    ["pc-6-stats", "fit-pc-stats"],
+    ["pc-7-a-whole-year", "fit-pc-year"],
+    ["pc-8-garmin-and-backup", "fit-pc-data"]
+  ],
+  "phone": [
+    ["phone-01-you", ["fit-you", "fit-back", "fit-muscle", "fit-choose"]],
+    ["phone-02-your-own-front-page", ["fit-custom", "fit-addblock", "fit-runner", "fit-lifter"]],
+    ["phone-03-figure-weight-then-and-now", ["fit-figure", "fit-weight", "fit-then", "fit-records"]],
+    ["phone-04-workout", ["fit-lift", "fit-workout", "fit-log", "fit-rest"]],
+    ["phone-05-quick-and-easy", ["fit-free", "fit-quick", "fit-fix", "fit-saveas"]],
+    ["phone-06-exercise-and-after", ["fit-sheet", "fit-done", "fit-history", "fit-progress"]],
+    ["phone-07-add-exercises-and-machines", ["fit-find", "fit-create", "fit-machine", "fit-other"]],
+    ["phone-08-change-swap-and-join", ["fit-edit", "fit-goals", "fit-swap", "fit-similar"]],
+    ["phone-09-more-weight", ["fit-suggest", "fit-ready", "fit-notyet", "fit-rule"]],
+    ["phone-10-continue-look-back-own-number", ["fit-resume", "fit-detail", "fit-own", "fit-gyms"]],
+    ["phone-11-running", ["fit-run", "fit-one", "fit-pbrun", "fit-shoes"]],
+    ["phone-12-shoes-and-first-fetch", ["fit-split", "fit-shoe", "fit-norun", "fit-first"]],
+    ["phone-13-garmin-sync-settings", ["fit-garmin", "fit-device", "fit-sync", "fit-settings", "fit-backup"]],
+    ["phone-14-first-start-stats-year", ["fit-welcome", "fit-about", "fit-stats", "fit-year"]],
+    ["phone-15-my-week-and-join", ["fit-week", "fit-weekday", "fit-join"]],
+    ["phone-16-rep-plan-and-rest", ["fit-plan", "fit-planask", "fit-restset", "fit-norest"]],
+    ["phone-17-calendar-and-intervals", ["fit-weekcal", "fit-session", "fit-parts"]],
+    ["idea-1-in-the-gym", ["fit-warmup", "fit-plates", "fit-pair", "fit-effort"]],
+    ["idea-2-more-from-your-runs", ["fit-race", "fit-same", "fit-allruns"]],
+    ["idea-3-calendar-picture-search", ["fit-calendar", "fit-share", "fit-search"]]
+  ],
+  "guide": {"dir": "stretching", "phone": [
+    ["stretch-home", "fit-st-home"],
+    ["stretch-routine", "fit-st-routine"],
+    ["stretch-edit", "fit-st-edit"],
+    ["stretch-find", "fit-st-find"],
+    ["stretch-own", "fit-st-own"],
+    ["stretch-session", "fit-st-session"],
+    ["stretch-ready", "fit-st-ready"],
+    ["stretch-hold", "fit-st-hold"],
+    ["stretch-change", "fit-st-change"],
+    ["stretch-done", "fit-st-done"],
+    ["stretch-muscle", "fit-st-muscle"],
+    ["stretch-front", "fit-st-front"]
+  ], "pc": [
+    ["stretch-drawings", "fit-st-poses"]
+  ]}
+}

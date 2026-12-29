@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "training-connector",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": false }
+  // Want your phone's calendar to follow My week by itself? Make a KV storage in Cloudflare and add:
+  // , "kv_namespaces": [{ "binding": "CALENDAR", "id": "<its id>" }]
+}

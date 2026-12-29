@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import * as L from '../src/lib/lifting';
+import { allExercises, BUILTIN, guess, search, similar } from '../src/lib/exercises';
+import { MUSCLES } from '../src/lib/body';
+import { ago, at, data, did, NOW, plan, settings, TODAY } from './helpers';
+import type { Training } from '../src/lib/types';
+
+const ROW: [number, number][] = [[12, 50], [10, 55], [8, 60]], e = (id: string) => BUILTIN.find((x) => x.id == id)!;
+describe('exercises', () => {
+  it('has about 150 with real muscles and no doubles', () => { expect(BUILTIN.length).toBeGreaterThan(145); expect(new Set(BUILTIN.map((x) => x.id)).size).toBe(BUILTIN.length); for (const x of BUILTIN) { expect(x.main.length, x.name).toBeGreaterThan(0); for (const m of [...x.main, ...x.help]) expect(MUSCLES, x.name).toContain(m); expect(x.main.some((m) => x.help.includes(m)), x.name).toBe(false); expect(['free', 'stack', 'plates', 'body', 'time'], x.name).toContain(x.count); } });
+  it('guesses from the name', () => { expect(guess('High row machine')).toMatchObject({ main: ['back'], help: ['biceps'], count: 'stack' }); expect(guess('Seated leg curl')).toMatchObject({ main: ['hamstrings'] }); expect(guess('Dumbbell curl')).toMatchObject({ main: ['biceps'], count: 'free' }); expect(guess('Side plank').count).toBe('time'); expect(guess('Zzz').main).toEqual([]); });
+  it('guesses the built-in ones mostly right', () => { const ok = BUILTIN.filter((x) => guess(x.name).main.some((m) => x.main.includes(m))).length; expect(ok / BUILTIN.length).toBeGreaterThan(.8); });
+  it('asks when a name is nearly the same', () => { const all = allExercises([]); expect(similar('Sitting cable row', all)?.id).toBe('seated-cable-row'); expect(similar('pull ups', all)?.id).toBe('pull-ups'); expect(similar('Moon walk', all)).toBeUndefined(); });
+  it('finds with several words, and by muscle', () => { expect(search('press leg', BUILTIN)[0]!.name).toMatch(/Leg press/); expect(search('hamstrings', BUILTIN).map((x) => x.id)).toContain('leg-curl'); });
+  it('keeps what the user changed on a built-in one', () => { expect(allExercises([{ ...e('squat'), note: 'Hole 7' }]).find((x) => x.id == 'squat')!.note).toBe('Hole 7'); });
+});
+describe('writing sets', () => {
+  it('writes reps × weight', () => { const s = ROW.map(([reps, weight]) => ({ reps, weight, unit: 'kg' as const })); expect(L.fmtSets(s, e('barbell-row'))).toBe('12 × 50, 10 × 55, 8 × 60 kg'); expect(L.fmtSets([{ reps: 10, weight: 6, unit: 'block' }, { reps: 8, weight: 7, unit: 'block' }], e('leg-curl'))).toBe('10 × block 6, 8 × 7'); expect(L.fmtSet({ reps: 10, weight: 3, unit: 'letter' }, e('leg-curl'))).toBe('10 × letter C'); expect(L.fmtSet({ reps: 12, weight: 0, unit: 'kg' }, e('pull-ups'))).toBe('12 reps'); expect(L.fmtSet({ reps: 8, weight: -20, unit: 'kg' }, e('pull-ups'))).toBe('8 × −20 kg'); expect(L.fmtSet({ reps: 60, weight: 0, unit: 'kg' }, e('plank'))).toBe('60 s'); });
+  it('says it when units differ', () => { expect(L.fmtSets([{ reps: 5, weight: 100, unit: 'lb' }, { reps: 5, weight: 50, unit: 'kg' }], e('squat'))).toBe('5 × 100 lb, 5 × 50 kg'); });
+  it('writes goals', () => { expect(L.fmtGoal([8, 8, 8])).toBe('3 × 8'); expect(L.fmtGoal([12, 10, 8])).toBe('12, 10, 8'); });
+});
+describe('filling in', () => {
+  it('takes the same set last time', () => { const d = data(); did(d, ago(7), 'barbell-row', ROW); const w = did(d, TODAY, 'barbell-row', [], { open: true, goal: [12, 10, 8] }); expect([0, 1, 2].map((n) => { const f = L.prefill(d, w, w.items[0]!, n); return [f.reps, f.weight]; })).toEqual(ROW); });
+  it('copies the set before for an extra set', () => { const d = data(); did(d, ago(7), 'squat', [[5, 100]]); const w = did(d, TODAY, 'squat', [[5, 105]], { open: true, goal: [5] }); expect(L.prefill(d, w, w.items[0]!, 1)).toMatchObject({ reps: 5, weight: 105, from: 'before' }); });
+  it('never takes numbers from another machine', () => { const d = data({ gyms: [{ id: 'g', name: 'G' }], machines: [{ id: 'a', exerciseId: 'leg-curl', gymId: 'g', label: '14', unit: 'block', from: 1, to: 15, step: 1 }, { id: 'b', exerciseId: 'leg-curl', gymId: 'g', label: '31', unit: 'kg', from: 5, to: 100, step: 5 }] }); did(d, ago(3), 'leg-curl', [[10, 6]], { unit: 'block', machineId: 'a' }); const w = did(d, TODAY, 'leg-curl', [], { open: true, goal: [10], machineId: 'b' }); expect(L.prefill(d, w, w.items[0]!, 0)).toMatchObject({ unit: 'kg', from: 'new' }); expect(L.lastTime(d, w, w.items[0]!)).toBeUndefined(); });
+  it('remembers which machine was used last', () => { const m = (id: string) => ({ id, exerciseId: 'leg-curl', gymId: 'g', label: id, unit: 'kg' as const, from: 5, to: 100, step: 5 }), d = data({ machines: [m('a'), m('b')] }); did(d, ago(3), 'leg-curl', [[10, 40]], { machineId: 'b' }); did(d, ago(9), 'leg-curl', [[10, 40]], { machineId: 'a' }); expect(L.machineFor(d, 'leg-curl', 'g')!.id).toBe('b'); expect(L.machineFor(d, 'leg-curl', 'x')).toBeUndefined(); });
+  it('ignores a workout logged later when looking at an old one', () => { const d = data(), old = did(d, ago(7), 'squat', [[5, 100]]); did(d, ago(1), 'squat', [[5, 120]]); expect(L.lastTime(d, old, old.items[0]!)).toBeUndefined(); });
+});
+describe('records', () => {
+  it('finds heaviest, best set and estimate', () => { const d = data(); did(d, ago(20), 'squat', [[1, 130]]); did(d, ago(5), 'squat', [[5, 120], [5, 120]]); expect(L.best(d, e('squat'))!.set).toMatchObject({ reps: 1, weight: 130 }); expect(L.best(d, e('squat'), 'best', 5)!.set).toMatchObject({ reps: 5, weight: 120 }); expect(Math.round(L.best(d, e('squat'), 'est')!.value)).toBe(140); });
+  it('compares pounds and kilos', () => { const d = data(); did(d, ago(9), 'squat', [[5, 100]]); did(d, ago(5), 'squat', [[5, 215]], { unit: 'lb' }); expect(L.best(d, e('squat'))!.set.unit).toBe('kg'); });
+  it('is the other way round when the machine helps', () => { const d = data(); did(d, ago(9), 'assisted-pull-up-machine', [[8, 40]], { machineId: 'a' }); const w = did(d, ago(5), 'assisted-pull-up-machine', [[8, 30]], { machineId: 'a' }); expect(L.best(d, e('assisted-pull-up-machine'))!.set.weight).toBe(30); expect(L.isRecord(d, L.setsOf(d, w.id)[0]!)).toBe(true); });
+  it('keeps one record for each machine', () => { const m = (id: string) => ({ id, exerciseId: 'leg-curl', gymId: 'g', label: id, unit: 'kg' as const, from: 5, to: 100, step: 5 }), d = data({ machines: [m('a'), m('b')] }); did(d, ago(3), 'leg-curl', [[10, 40]], { machineId: 'b' }); did(d, ago(9), 'leg-curl', [[10, 60]], { machineId: 'a' }); expect(L.records(d).map((r) => [r.machine!.id, r.best.set.weight]).sort()).toEqual([['a', 60], ['b', 40]]); });
+  it('says record only when it beats something', () => { const d = data(), a = did(d, ago(9), 'squat', [[5, 100]]), b = did(d, ago(5), 'squat', [[5, 100], [6, 100], [8, 90]]), r = (id: string, i: number) => L.isRecord(d, L.setsOf(d, id)[i]!); expect(r(a.id, 0)).toBe(false); expect(r(b.id, 0)).toBe(false); expect(r(b.id, 1)).toBe(true); expect(r(b.id, 2)).toBe(true); });
+  it('follows when an old set is corrected', () => { const d = data(); did(d, ago(9), 'squat', [[5, 200]]); did(d, ago(5), 'squat', [[5, 110]]); d.sets = d.sets.map((s) => s.weight == 200 ? { ...s, weight: 100 } : s); expect(L.best(d, e('squat'))!.set.weight).toBe(110); });
+});
+describe('totals and gains', () => {
+  it('counts both dumbbells, and never guesses blocks', () => { const m = { id: 'a', exerciseId: 'leg-curl', gymId: 'g', label: '', unit: 'block' as const, from: 1, to: 15, step: 1 }, d = data({ machines: [m] }); const s = (id: string, reps: number, weight: number, unit: 'kg' | 'block' = 'kg', machineId?: string) => ({ id: id + weight, workoutId: 'w', exerciseId: id, n: 0, reps, weight, unit, machineId, at: 0 }); expect(L.volume(d, [s('squat', 5, 100)])).toBe(500); expect(L.volume(d, [s('dumbbell-bench-press', 10, 20)])).toBe(400); expect(L.volume(d, [s('leg-curl', 10, 6, 'block', 'a')])).toBe(0); d.machines = [{ ...m, kilos: { 6: 42 } } as never]; expect(L.volume(d, [s('leg-curl', 10, 6, 'block', 'a')])).toBe(420); expect(L.volume(d, [s('pull-ups', 10, 0)])).toBe(0); });
+  it('says what went up', () => { const d = data(); did(d, ago(7), 'bench-press', [[8, 77.5]]); const w = did(d, TODAY, 'bench-press', [[8, 80]]); expect(L.gains(d, w)[0]).toMatchObject({ text: '+2.5 kg' }); expect(L.gains(d, w)[0]!.record).toBeTruthy(); });
+});
+describe('muscles', () => {
+  it('counts only main muscles, and a run for the legs', () => { const d = data(); did(d, ago(5), 'bench-press', [[8, 80]]); d.runs = [{ id: 'r', name: '', type: 'running', start: at(ago(1)), time: 1, elapsed: 1, dist: 5000, laps: [] }]; const t = L.lastTrained(d); expect(Object.keys(t).sort()).toEqual(['calves', 'chest', 'quads', 'shins']); });
+  it('has the four colours at the right days', () => { expect([0, 2, 3, 6, 7, 13, 14, 400].map(L.level)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]); });
+});
+describe('more weight', () => {
+  const three = (days: number[], sets = ROW) => { const d = data(); for (const n of days) did(d, ago(n), 'barbell-row', sets, { goal: [12, 10, 8] }); return d; }, ask = (d: ReturnType<typeof data>, s = settings()) => L.moreWeight(d, s, 'barbell-row', { now: NOW })!;
+  it('is ready after three good workouts', () => { const r = ask(three([5, 12, 19])); expect(r.ready).toBe(true); expect(r.next).toEqual([52.5, 57.5, 62.5]); });
+  it('raises only the last set when chosen', () => { expect(ask(three([5, 12, 19]), settings({ more: { on: true, workouts: 3, days: 10, raise: 'last' } })).next).toEqual([50, 55, 62.5]); });
+  it('needs three, not two', () => { const r = ask(three([5, 12])); expect(r.ready).toBe(false); expect(r.checks[0]!.text).toBe('2 of 3 so far'); });
+  it('says no with more than 10 days between', () => { expect(ask(three([5, 12, 23])).ready).toBe(false); expect(ask(three([5, 12, 22])).ready).toBe(true); });
+  it('says no after a break since the last one', () => { expect(ask(three([11, 15, 19])).ready).toBe(false); });
+  it('says no when a rep was missing', () => { const d = three([12, 19]); did(d, ago(5), 'barbell-row', [[12, 50], [10, 55], [7, 60]], { goal: [12, 10, 8] }); expect(ask(d).checks[0]!.ok).toBe(false); });
+  it('says no when a set was missing', () => { const d = three([12, 19]); did(d, ago(5), 'barbell-row', [[12, 50], [10, 55]], { goal: [12, 10, 8] }); expect(ask(d).ready).toBe(false); });
+  it('says no when the weight was changed', () => { const d = three([5, 12]); did(d, ago(19), 'barbell-row', [[12, 47.5], [10, 55], [8, 60]], { goal: [12, 10, 8] }); expect(ask(d).ready).toBe(false); });
+  it('only looks at the same step of a rep plan', () => { const d = three([5, 19, 26]); did(d, ago(12), 'barbell-row', [[10, 55], [8, 60], [6, 65]], { goal: [10, 8, 6] }); expect(L.moreWeight(d, settings(), 'barbell-row', { now: NOW, goal: [12, 10, 8] })!.ready).toBe(false); });
+  it('can be off, and quiet for three workouts', () => { const d = three([5, 12, 19]); expect(ask(d, settings({ more: { on: false, workouts: 3, days: 10, raise: 'all' } }))).toBeUndefined(); const s = L.snoozeUntil(d, e('barbell-row')); expect(s.n).toBe(6); expect(ask(d, settings({ snooze: { [s.key]: s.n } })).snoozed).toBe(true); });
+  it('stops at the end of the stack', () => { const d = data({ machines: [{ id: 'a', exerciseId: 'leg-curl', gymId: 'g', label: '', unit: 'block', from: 1, to: 6, step: 1 }] }); for (const n of [5, 12, 19]) did(d, ago(n), 'leg-curl', [[10, 6]], { unit: 'block', machineId: 'a' }); expect(L.moreWeight(d, settings(), 'leg-curl', { now: NOW, machineId: 'a' })!.ready).toBe(false); });
+  it('gives less help on a machine that helps', () => { const d = data({ machines: [{ id: 'a', exerciseId: 'assisted-pull-up-machine', gymId: 'g', label: '', unit: 'kg', from: 5, to: 60, step: 5 }] }); for (const n of [5, 12, 19]) did(d, ago(n), 'assisted-pull-up-machine', [[8, 30]], { machineId: 'a' }); expect(L.moreWeight(d, settings(), 'assisted-pull-up-machine', { now: NOW, machineId: 'a' })!.next).toEqual([25]); });
+});
+describe('rep plan', () => {
+  const t = (o = {}): Training => ({ id: 't', name: 'Pull', color: '', order: 0, items: [{ exerciseId: 'barbell-row', goal: [3] }], plan: plan(o) }), many = (days: number[], o: { trainingId?: string } = { trainingId: 't' }) => { const d = data(); for (const n of days) did(d, ago(n), 'barbell-row', ROW, { goal: [12, 10, 8], ...o }); return d; };
+  it('is due after six', () => { expect(L.planState(many([2, 5, 9, 12, 16]), t(), NOW)).toMatchObject({ done: 5, due: false }); expect(L.planState(many([2, 5, 9, 12, 16, 19]), t(), NOW)).toMatchObject({ done: 6, due: true, next: 1 }); });
+  it('starts again after the last step', () => { expect(L.planState(many([1, 2, 3, 4, 5, 6]), t({ step: 2 }), NOW)!.next).toBe(0); });
+  it('counts only this training, or all', () => { const d = many([1, 2, 3], { trainingId: 'x' }); expect(L.planState(d, t(), NOW)!.done).toBe(0); expect(L.planState(d, t({ count: 'all' }), NOW)!.done).toBe(3); });
+  it('waits two workouts after a break', () => { expect(L.planState(many([16, 19, 22, 25, 28, 31]), t(), NOW)).toMatchObject({ due: false, waiting: 2 }); expect(L.planState(many([3, 25, 28, 31, 34, 37]), t(), NOW)).toMatchObject({ due: false, waiting: 1 }); expect(L.planState(many([1, 3, 25, 28, 31, 34]), t(), NOW)).toMatchObject({ due: true, waiting: 0 }); expect(L.planState(many([16, 19, 22, 25, 28, 31]), t({ wait: false }), NOW)!.due).toBe(true); });
+  it('knows weights for reps done before, and takes one step for new ones', () => { expect(L.planWeights(many([2, 9]), t(), 'barbell-row', [10, 8, 6]).weights).toEqual([55, 60, 62.5]); });
+  it('goes back to the light weights from the start', () => { const d = many([30, 40]); did(d, ago(3), 'barbell-row', [[8, 60], [6, 65], [4, 70]], { goal: [8, 6, 4], trainingId: 't' }); expect(L.planWeights(d, t({ step: 2 }), 'barbell-row', [12, 10, 8]).weights).toEqual([50, 55, 60]); });
+  it('gives a workout the reps of the step', () => { expect(L.itemsFor(data(), t({ step: 1 }))[0]!.goal).toEqual([10, 8, 6]); });
+});
+describe('speed', () => {
+  it('handles ten years of training', () => { const d = data(); for (let i = 0; i < 1500; i++) for (const x of ['squat', 'bench-press', 'barbell-row']) did(d, ago(i * 2 % 3600), x, ROW); d.sets = [...d.sets]; const t = performance.now(); L.records(d); L.lastTrained(d); L.moreWeight(d, settings(), 'squat', { now: NOW }); const w = d.workouts[0]!; L.gains(d, w); expect(performance.now() - t).toBeLessThan(600); });
+});

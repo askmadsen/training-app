@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import * as B from '../src/lib/backup';
+import * as D from '../src/lib/dates';
+import { make } from '../src/lib/demo-data';
+import * as S from '../src/lib/stats';
+import * as W from '../src/lib/week';
+import { body, figure, MUSCLES } from '../src/lib/body';
+import { ago, at, data, did, settings, TODAY } from './helpers';
+import type { WeekDay } from '../src/lib/types';
+describe('dates', () => {
+  it('counts days over summer time', () => { expect(D.daysBetween('2026-03-28', '2026-03-30')).toBe(2); expect(D.addDays('2026-10-24', 2)).toBe('2026-10-26'); expect(D.daysBetween('2026-10-24', '2026-10-26')).toBe(2); });
+  it('knows weeks', () => { expect(D.monday(TODAY)).toBe('2026-12-21'); expect([TODAY, '2026-12-31', '2027-01-03', '2027-01-04', '2024-12-30', '2025-12-29'].map(D.isoWeek)).toEqual([52, 53, 53, 1, 1, 1]); expect(D.weekday('2026-12-27')).toBe(6); });
+  it('writes times', () => { expect([65, 3661, 59.6, 0].map(D.hms)).toEqual(['1:05', '1:01:01', '1:00', '0:00']); });
+});
+describe('my week', () => {
+  const wd = (id: number, o: Partial<WeekDay>): WeekDay => ({ id: String(id), every: 1, from: '2026-12-01', ...o }), base = () => data({ trainings: [{ id: 'pull', name: 'Pull', color: '', items: [], order: 0 }], weekdays: [wd(3, { lift: 'pull', run: 'Intervals' }), wd(5, { run: 'Long run', every: 2, from: '2026-12-19' })] });
+  it('fills the weeks from the pattern', () => { const w = W.weekOf(base(), TODAY); expect(w[3]).toMatchObject({ date: '2026-12-24', lift: { name: 'Pull', done: false }, run: { kind: 'Intervals' } }); expect(W.planFor(base(), '2026-11-26')).toEqual({}); });
+  it('does every other week', () => { const d = base(); expect(['2026-12-19', '2026-12-26', '2027-01-02', '2027-01-09'].map((x) => W.planFor(d, x).run)).toEqual(['Long run', undefined, 'Long run', undefined]); });
+  it('moves one day, only that week', () => { const d = base(); d.moves = W.moveDay(d, '2026-12-24', '2026-12-25'); expect(W.planFor(d, '2026-12-25')).toEqual({ lift: 'pull', run: 'Intervals' }); expect(W.planFor(d, '2026-12-24').lift).toBeUndefined(); expect(W.planFor(d, '2026-12-31').lift).toBe('pull'); d.moves = W.moveDay(d, '2026-12-25', '2026-12-24').concat(); expect(W.planFor(d, '2026-12-24').lift).toBe('pull'); });
+  it('ticks off a day with both only when both are done', () => { const d = base(); const day = () => W.allDone(W.dayOf(d, '2026-12-24')); expect(day()).toBe(false); did(d, '2026-12-24', 'squat', [[5, 100]], { trainingId: 'pull' }); expect(day()).toBe(false); d.runs = [{ id: 'r', name: '', type: 'running', start: at('2026-12-24', 7), time: 1, elapsed: 1, dist: 5000, laps: [] }]; expect(day()).toBe(true); });
+  it('ticks itself off', () => { const d = base(); did(d, '2026-12-24', 'squat', [[5, 100]], { trainingId: 'pull' }); expect(W.dayOf(d, '2026-12-24')).toMatchObject({ lift: { done: true }, run: { done: false }, sets: 1 }); d.runs = [{ id: 'r', name: '', type: 'running', start: at('2026-12-24', 7), time: 1, elapsed: 1, dist: 5000, laps: [] }]; expect(W.dayOf(d, '2026-12-24').run!.done).toBe(true); });
+  it('makes a correct calendar file', () => { const d = base(); d.trainings[0]!.name = 'Pull, heavy; long '.repeat(6); const c = W.calendar(d, TODAY, 4, { lift: '23:30', run: '07:00', now: 0 }), l = c.split('\r\n'); expect(l.every((x) => new TextEncoder().encode(x).length <= 75)).toBe(true); expect(l.filter((x) => x == 'BEGIN:VEVENT')).toHaveLength(10); expect(c).toContain('DTSTART:20261224T233000'); expect(c).toContain('DTEND:20261225T003000'); expect(c).toContain('Pull\\, heavy\\;'); expect(new Set(l.filter((x) => x.startsWith('UID:'))).size).toBe(10); });
+});
+describe('backup', () => {
+  it('joins both sides, and the newest wins', () => { const j = B.join([{ id: 'a', updatedAt: 5, v: 1 }, { id: 'b', updatedAt: 1, v: 1 }] as never[], [{ id: 'b', updatedAt: 2, v: 2 }, { id: 'a', updatedAt: 4, v: 2 }, { id: 'c', v: 3 }] as never[]) as { id: string; v: number }[]; expect(j.map((x) => x.id + x.v)).toEqual(['a1', 'b2', 'c3']); });
+  it('gives the same result both ways, and keeps removed rows removed', () => { const a = [{ id: 'x', updatedAt: 3, deleted: 1 as const }, { id: 'y', updatedAt: 1 }], b = [{ id: 'x', updatedAt: 2 }, { id: 'z', updatedAt: 1 }], s = (l: { id: string }[]) => [...l].sort((p, q) => p.id < q.id ? -1 : 1); expect(s(B.join<{ id: string }>(a, b))).toEqual(s(B.join<{ id: string }>(b, a))); expect(B.join<{ id: string; deleted?: 1 }>(b, a).find((r) => r.id == 'x')!.deleted).toBe(1); });
+  it('refuses other files', () => { for (const t of ['', '{}', 'null', '[]', '{"app":"fitness-app","version":1,"data":{"sets":[{}]}}', '{"app":"fitness-app","version":9,"data":{}}']) expect(() => B.readBackup(t), t).toThrow(); expect(B.readBackup('{"app":"fitness-app","version":1,"data":{}}').tracks).toEqual([]); });
+  it('writes a spreadsheet with one row per set', () => { const d = data(); const w = did(d, TODAY, 'barbell-row', [[12, 50], [10, 55]]); w.note = '=1+1, "x"'; const c = B.setsCsv(d).trim().split('\r\n'); expect(c).toHaveLength(3); expect(c[1]).toContain('2026-12-22,Test,,Barbell row,,1,12,50,kg,50,'); expect(c[1]).toContain(`"'=1+1, ""x"""`); });
+});
+describe('stats', () => {
+  it('compares two dates, with a dash before the first', () => { const d = data(); did(d, ago(100), 'squat', [[1, 115]]); did(d, ago(5), 'squat', [[1, 130]]); d.weights = [{ id: 'a', date: ago(2), value: 84, at: 0 }, { id: 'b', date: ago(3), value: 85, at: 0 }]; const r = S.thenAndNow(d, settings({ lifts: [{ exerciseId: 'squat', show: 'single', reps: 8 }] }), ago(91), TODAY); expect(r.find((x) => x.name == 'Squat')).toEqual({ name: 'Squat', a: '115 kg', b: '130 kg', change: '+15' }); expect(r.find((x) => x.name == 'Weight')).toMatchObject({ a: '–', b: '84.5 kg', change: 'first' }); });
+  it('hides weight when it is not followed', () => { const d = data(); d.weights = [{ id: 'a', date: ago(2), value: 84, at: 0 }]; expect(S.thenAndNow(d, settings({ followWeight: false }), ago(91), TODAY).some((r) => r.name == 'Weight')).toBe(false); });
+  it('hides running for those who only lift, and the other way round', () => { const { data: d } = make(TODAY), names = (use: 'lift' | 'run') => S.thenAndNow(d, settings({ use, lifts: [{ exerciseId: 'squat', show: 'single', reps: 8 }] }), ago(91), TODAY).map((r) => r.name); expect(names('lift')).not.toContain('5 km'); expect(names('run')).not.toContain('Squat'); });
+  it('sums up a year', () => { const { data: d } = make(TODAY), y = S.yearOf(d, settings({ lifts: [{ exerciseId: 'squat', show: 'single', reps: 8 }] }), 2026); expect(y.workouts).toBeGreaterThan(90); expect(y.active).toBe(Object.keys(y.days).length); expect(y.months.reduce((a, b) => a + b, 0)).toBe(y.active); expect(y.longest!.km).toBe(21.1); expect(y.step).toMatch(/Squat \+\d/); });
+});
+describe('drawings', () => { it('have every muscle, and no broken numbers', () => { for (const height of [140, 178, 210]) for (const female of [true, false]) for (const hair of ['short', 'long', 'none'] as const) { const s = figure({ which: 'both', height, female, hair }); for (const m of MUSCLES) expect(s, m).toContain(`data-m="${m}"`); expect(s).not.toMatch(/NaN|undefined/); } expect(body({ back: 1 })).not.toMatch(/NaN|undefined/); }); });

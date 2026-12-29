@@ -1,0 +1,13 @@
+/* How long since a muscle was trained: d1 (0-2 days), d2 (3-6), d3 (7-13), d4 (14 or more) */
+:root{--d1:#35c9b2;--d2:#23695f;--d3:#f2b33d;--d4:#a889f0;--hair:#8a6a50}
+.f{height:auto!important}.stat{display:grid;gap:0}.stat b{font:700 25px/1.1 var(--head);white-space:nowrap}.stat span{color:var(--soft);font-size:14.5px;white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:5px 15px;font-size:14.5px;justify-content:center}.key span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tip{border-left:5px solid var(--d4);background:var(--card);border-radius:var(--r);padding:13px 16px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+body.pc{height:900px}.pcg{position:absolute;inset:0;padding:26px 34px;display:grid;gap:20px}.nav{display:flex;gap:6px;font-weight:600}.nav span{padding:8px 16px;border-radius:var(--r)}.nav .on{background:var(--acc);color:var(--on)}
+.fld{display:flex;align-items:center;justify-content:space-between;min-height:48px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--card);padding:0 14px;gap:10px}.lab{font-weight:600;font-size:15px;margin-bottom:5px}
+.opt{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:var(--r);background:var(--card);padding:11px 14px}.opt.on{border:2.5px solid var(--acc);background:var(--tint)}.opt>i{width:20px;height:20px;border-radius:50%;border:2px solid var(--soft);flex:none}.opt.on>i{border:6px solid var(--acc)}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:30px;padding:4px 13px;font-size:15px;font-weight:600;background:var(--card);white-space:nowrap}.pill.on{background:var(--acc);color:var(--on);border-color:var(--acc)}.pills{display:flex;gap:7px;flex-wrap:wrap}
+.dl .sw{display:block}.pb{display:grid;gap:15px;align-content:center}.dl b{white-space:nowrap}
+.sets td{height:44px;padding:0 12px}.sets td:first-child,.sets th:first-child{width:44px;text-align:center}.sets th{padding:5px 12px}.sets td i{font-style:normal;color:var(--ok);font-weight:700;margin-left:10px}.sets .now td{background:var(--tint);height:50px}.sets .now td:last-child{color:var(--acc)}
+/* Numbered badges for the guide */
+.badge{position:fixed;width:26px;height:26px;border-radius:50%;background:#e5323b;color:#fff;font:700 15px/26px "Segoe UI",sans-serif;text-align:center;box-shadow:0 0 0 2px #fff;transform:translate(-50%,-50%)}

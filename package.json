@@ -1,0 +1,39 @@
+{
+  "name": "training-app",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "e2e": "tsx e2e/run.ts",
+    "look": "tsx e2e/look.ts",
+    "screenshots": "tsx scripts/screenshots.ts",
+    "connector": "node connector/local.mjs"
+  },
+  "dependencies": {
+    "dexie": "^4.4.7",
+    "fflate": "^0.8.3",
+    "jsqr": "^1.4.0",
+    "maplibre-gl": "^6.16.0",
+    "qrcode-generator": "^1.4.4"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@types/node": "^26.6.6",
+    "playwright": "^1.65.1",
+    "svelte": "^5.57.3",
+    "svelte-check": "^4.7.7",
+    "tsx": "^4.23.15",
+    "typescript": "5.9",
+    "vite": "^8.3.5",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.0.5"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
