@@ -8,9 +8,14 @@ A small program between Garmin and the training app. Garmin does not let a web p
 - **It can only fetch:** the list of activities, one activity's file, resting pulse, VO2 max and weight. It cannot change anything at Garmin.
 - **It saves nothing,** unless you add the calendar below.
 
-## Try it on your PC
+## Run it on your PC
 
-Copy `.dev.vars.example` to `.dev.vars`, fill in the two secrets, and run `npm run connector` from the folder above. Git ignores `.dev.vars`.
+Without GitHub or Cloudflare. The app can fetch runs on this PC while the connector is running.
+
+1. In the app: **Run → Connect Garmin**, and copy the **app code**.
+2. Copy `.dev.vars.example` to `.dev.vars`, and write the Garmin key and the app code between the quotes. Git ignores `.dev.vars`.
+3. In the folder above this one: `npm run connector`.
+4. Paste `http://localhost:8787` in the app, and tap **Test and link**.
 
 Each line it prints is a status and what was asked for, never your key or your data.
 
@@ -22,4 +27,4 @@ Optional. Your phone's calendar can follow *My week* by itself. That needs a pla
 2. Open your connector there: **Settings → Bindings → Add → KV namespace**. Name it `CALENDAR`, and choose the one you made.
 3. In the app: **My week → Calendar**.
 
-The calendar's address is long and secret, but anyone who has it can read your week. *Not tried on Cloudflare yet, and the names of the menus may differ.*
+The calendar's address is long and secret, but anyone who has it can read your week.

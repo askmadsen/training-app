@@ -737,38 +737,20 @@ So the two agree on the total, but not on how often. The app only counts the min
 
 You do this **once**. After that, new runs come by themselves. If you only lift, skip it.
 
-> **Checked 29 December 2026:** the connector works on a PC with a real Garmin key. It has **not yet** been tried on Cloudflare. If you have many runs, Garmin may ask for a break on the way. What is fetched is kept, and the app goes on from there.
-
 **What is the connector?** A small program that fetches your runs from Garmin and hands them to the app. It is ready-made, and you get your own copy.
 
 > Your watch → Garmin → **your connector** → the app
 
-**Why is it needed?** Garmin gives you a secret key to your runs, and only you may use it. A web page cannot keep a secret, so the key lives in your connector instead.
+**Why is it needed?** Garmin gives you a secret key to your runs, and only you may use it. A web page cannot keep a secret, so the key lives in your connector instead. It runs at Cloudflare, so new runs reach your phone also when your PC is off.
 
-#### Try it on your PC first
-
-The quickest way to see what Garmin gives. You need no GitHub or Cloudflare for this.
-
-1. Start the app: `npm run dev` ([1.1](#11-on-your-own-pc-today)). Open **Run → Connect Garmin**, and copy the **app code**.
-2. Make your key at Garmin, as in [part 1](#part-1-make-your-key-at-garmin).
-3. In the folder `connector`, copy the file `.dev.vars.example` and call the copy `.dev.vars`. Write the key and the app code between the quotes. Git ignores this file, so it never goes to GitHub.
-4. In a second window: `npm run connector`.
-5. Paste `http://localhost:8787` in the app, and tap **Test and link**.
-
-Then open **⚙ → Runs and sync → What does Garmin give?** and tap **Test**.
-
-<img src="docs/images/what-garmin-gives.png" width="260" alt="Testing what Garmin gives">
-
-If something is missing, send the report to whoever builds the app. It holds the *names* of Garmin's fields, never your numbers, places or key.
-
-#### Set it up for good
+**Only want it on a PC?** Then you can [run the connector there](connector/README.md#run-it-on-your-pc), without GitHub or Cloudflare.
 
 **You need**
 
 | | What for | Price |
 |---|---|---|
 | **Garmin account** | You have it already, from your watch | – |
-| **GitHub account** | Your copy of the connector is stored here. [Make one](https://github.com/signup) | Free |
+| **GitHub account** | Only for way A in part 2: your copy of the connector is stored here. [Make one](https://github.com/signup) | Free |
 | **Cloudflare account** | Runs the connector. [Make one](https://dash.cloudflare.com/sign-up) | Free |
 
 **Phone or PC?** Do parts 1 to 3 on **one** of them, and then part 4 on the other.
@@ -792,31 +774,63 @@ If something is missing, send the report to whoever builds the app. It holds the
 
 #### Part 1: Make your key at Garmin
 
-1. Open [Garmin's page for the key](https://connect.garmin.com/app/settings/personalApiToken) in a browser and log in. It is on Garmin's **website**. We have not found it in Garmin's phone app.
+1. Open [Garmin's page for the key](https://connect.garmin.com/app/settings/personalApiToken) in a browser and log in. It is on Garmin's **website**, not in the phone app.
 2. Choose **Create Key**, and accept the terms.
 3. Choose **one year**, so you do not have to do this often. Then **Create**.
 4. **Copy the key now.** Garmin only shows it once. Keep the page open until part 2 is done.
 
 #### Part 2: Make your connector
 
-1. In the app, copy the **app code**, and tap **Open Cloudflare**.
-2. Log in to Cloudflare, and let it use your GitHub account when it asks. *The button only works when the app is on GitHub, in a public repository.*
+There are two ways, and the result is the same. Choose **one**.
+
+**A. With the button**, on a phone or a PC. For when you use the app from its web address.
+
+1. In the app, open **Run → Connect Garmin**. Copy the **app code**, and tap **Open Cloudflare**.
+2. Log in to Cloudflare, and let it use your GitHub account when it asks.
 3. Paste your **Garmin key** in one field and the **app code** in the other.
 4. Start it, and wait until Cloudflare says it is ready.
 
+**B. From your PC**, if you have this folder there. It needs [Node.js 22](https://nodejs.org) or newer, but no GitHub account.
+
+1. In the app, open **Run → Connect Garmin**, and copy the **app code**.
+2. In the folder `connector`, copy the file `.dev.vars.example` and call the copy `.dev.vars`. Open it in Notepad, write the two secrets between the quotes, and save:
+
+   ```
+   GARMIN_KEY="your key from Garmin"
+   APP_CODE="the code from the app"
+   ```
+
+   Git ignores this file, so it never goes to GitHub.
+3. Open a terminal in the folder `connector`, and log in. A browser window opens, where you make an account or log in, and choose **Allow**:
+
+   ```
+   npx wrangler login
+   ```
+4. Send the connector to Cloudflare:
+
+   ```
+   npx wrangler deploy --secrets-file .dev.vars
+   ```
+
+   The first time, it may ask you to choose a name for your `workers.dev` address. Any free name will do.
+
 #### Part 3: Link the app
 
-1. Copy the **address** Cloudflare shows. It ends in `workers.dev`.
-2. Paste it in the app, and tap **Test and link**.
-3. The app starts to fetch your old runs, if Garmin gives them. You can use the app meanwhile.
+1. Copy the **address** Cloudflare shows. It starts with `https://` and ends in `workers.dev`. With way B, it is in the terminal.
+2. Paste it in the app, under **Run → Connect Garmin**, and tap **Test and link**. A brand new address can take a few minutes before it answers.
+3. The app starts to fetch your old runs. You can use the app meanwhile.
+
+With many runs, the app may say that **Garmin asks for a break**. Nothing is lost: open the app again later, and it goes on from where it stopped.
 
 <img src="docs/images/first-fetch.png" width="260" alt="Fetching old runs">
 
 #### Part 4: Your other device
 
 1. On the first device: **⚙ → Runs and sync → Add another device**. A code is shown.
-2. On the other: open the app, then **Run → Connect Garmin → I have a connector**.
+2. On the other: open the app. On a phone, [add it to the home screen](#12-on-your-phone-and-everywhere-when-it-is-on-github) first, and open it from there. Then **Run → Connect Garmin → I have a connector**.
 3. Scan the code there. A PC without a camera? Use **Copy the link**, send it to yourself, and paste it.
+
+**Many old runs?** Move a backup file to the second device before you scan. Then it does not have to fetch them all again.
 
 This is only for **runs**. Your workouts are moved with a [backup file](#143-backup-and-moving-to-another-device).
 
@@ -828,6 +842,8 @@ Garmin emails you about a week before the key runs out. If you miss it, the app 
 2. In [Cloudflare](https://dash.cloudflare.com), open **Workers & Pages → your connector → Settings → Variables and Secrets**.
 3. Replace the Garmin key, and choose **Deploy**. The app does not need to be linked again.
 
+Used way B? Then you can also write the new key in `.dev.vars` and run the last command again.
+
 **If something is wrong**
 
 | Problem | What to do |
@@ -836,6 +852,8 @@ Garmin emails you about a week before the key runs out. If you miss it, the app 
 | **Someone saw my key** | The same. The old key stops working when you delete it |
 | **The app cannot find the connector** | Check that the whole address was pasted, also `https://` |
 | **The app code is wrong** | Copy it again from the app, and replace it in Cloudflare |
+| **Garmin asks for a break** | Wait a while, and open the app again. It goes on from where it stopped |
+| **Something is missing from my runs** | Open **⚙ → Runs and sync → What does Garmin give?** and tap **Test**. The report holds only the *names* of Garmin's fields, so it is safe to share when you ask for help |
 | **I want to stop** | Delete the key at Garmin and the connector at Cloudflare. Runs already in the app stay |
 
 **Keep these secret:** the Garmin key, and the code for another device. Never paste the Garmin key in the app, in an email or in a chat.

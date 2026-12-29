@@ -18,6 +18,7 @@ Version 1 is built (28 Dec 2026).
 **You, from 29 Dec**
 
 - [x] **Test Garmin** on the PC: it fetches runs (29 Dec 2026)
+- [ ] **Set up the connector on Cloudflare,** by following [the guide](README.md#141-connect-garmin), part 2, way B
 - [ ] Send me what **What does Garmin give?** shows, but never your Garmin key
 - [ ] **Try [stretching](README.md#12-stretching):** are the drawings clear, and is 10 seconds enough to get ready?
 - [ ] **Read the [guide](README.md)** and approve it, or say what to change
@@ -31,7 +32,7 @@ Version 1 is built (28 Dec 2026).
 
 **Together, when it is online**
 
-- [ ] Set up the connector on Cloudflare, and link the phone by scanning
+- [ ] Link the phone by scanning, and try the *Open Cloudflare* button
 - [ ] iPhone and Android: add to the home screen, log a workout in flight mode, try the sound of both timers, add *My week* to the calendar
 - [ ] Use it for two weeks in the gym
 - [ ] Look at the machines: kilos, pounds or blocks, and does each have a number?
