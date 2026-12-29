@@ -851,6 +851,7 @@ Used way B? Then you can also write the new key in `.dev.vars` and run the last 
 | **I lost the key** | Delete it on Garmin's page, make a new one, and put it in Cloudflare as above |
 | **Someone saw my key** | The same. The old key stops working when you delete it |
 | **The app cannot find the connector** | Check that the whole address was pasted, also `https://` |
+| **I have a new address for the connector** | **⚙ → Runs and sync → Change the connector**. Paste it at number 3. The app code stays the same, so do not disconnect |
 | **The app code is wrong** | Copy it again from the app, and replace it in Cloudflare |
 | **Garmin asks for a break** | Wait a while, and open the app again. It goes on from where it stopped |
 | **Something is missing from my runs** | Open **⚙ → Runs and sync → What does Garmin give?** and tap **Test**. The report holds only the *names* of Garmin's fields, so it is safe to share when you ask for help |
