@@ -1,6 +1,8 @@
 :root{--body:#3a424d;--muscle:#6b7684;--bg:#15181d;--card:#20252c;--ink:#f3f5f7;--soft:#a3adb8;--line:#343b45;--acc:#ff9147;--on:#1d0f05;--tint:#33291f;--ok:#6fd195;--run:#6db1ff;--str:#f08bb4;--bad:#ff8a80;--r:14px;--head:Bahnschrift,"DIN Alternate","Roboto Condensed","Segoe UI",system-ui,sans-serif;
 /* How long since a muscle was trained: d1 (0-2 days), d2 (3-6), d3 (7-13), d4 (14 or more) */
---d1:#35c9b2;--d2:#23695f;--d3:#f2b33d;--d4:#a889f0;color-scheme:dark}
+--d1:#35c9b2;--d2:#23695f;--d3:#f2b33d;--d4:#a889f0;
+/* Stretching this week: below the goal, goal, double, triple or more. One pink that gets brighter */
+--s0:#8a4566;--s1:#d0588c;--s2:#f59cc0;--s3:#ffe3ee;color-scheme:dark}
 *{box-sizing:border-box;margin:0;font-variant-numeric:tabular-nums lining-nums;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg);overflow-y:scroll}body{background:var(--bg);color:var(--ink);font:17px/1.4 "Segoe UI",system-ui,-apple-system,sans-serif;overscroll-behavior-y:none}
 h1,h2,.num{font-family:var(--head);font-weight:700;line-height:1.12}h1{font-size:30px}.back h1{font-size:26px;overflow-wrap:anywhere}h2{font-size:21px}.soft{color:var(--soft)}.sm{font-size:15px}.acc{color:var(--acc)}.c{text-align:center}b{font-weight:700}

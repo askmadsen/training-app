@@ -19,7 +19,9 @@ describe('minutes', () => {
   it('counts half when only one side was done', () => { const d = data(); hold(d, TODAY, 'calf', 'L'); expect(S.perMuscle(d, d.holds).get('calves')).toBe(30); });
   it('gives the time to every muscle of a stretch', () => { const d = data(); hold(d, TODAY, 'pancake', 'B', 90); expect([...S.perMuscle(d, d.holds)]).toEqual([['adductors', 90], ['hamstrings', 90]]); });
   it('starts again on Monday, and keeps muscles from the last weeks at 0', () => { const d = data(); hold(d, ago(2), 'butterfly', 'B'); hold(d, TODAY, 'toes', 'B', 120); hold(d, ago(60), 'cobra', 'B'); expect(S.thisWeek(d, TODAY)).toEqual([['feet', 120], ['adductors', 0]]); });
-  it('colours the figure, without the muscles it does not have', () => { const d = data(); hold(d, TODAY, 'butterfly', 'B', 300); hold(d, TODAY, 'toes', 'B'); expect(S.stretchColors(d, settings(), TODAY)).toEqual({ adductors: 'color-mix(in srgb, var(--str) 100%, var(--muscle))' }); });
+  it('colours the figure, without the muscles it does not have', () => { const d = data(); hold(d, TODAY, 'butterfly', 'B', 300); hold(d, TODAY, 'toes', 'B'); expect(S.stretchColors(d, settings(), TODAY)).toEqual({ adductors: 'var(--s1)' }); });
+  it('has a level for below, goal, double and triple', () => { expect([0, 270, 299, 300, 599, 600, 900, 5000].map((x) => S.level(x, 5))).toEqual([0, 0, 1, 1, 2, 2, 3, 3]); });
+  it('says what is stretching and what is changing', () => { const d = data(); expect(S.about(d, [{ stretchId: 'hip', hold: 60, sets: 2 }], 10)).toBe('4 min of stretching, about 5 with changes'); expect(S.about(d, [{ stretchId: 'toes', hold: 60, sets: 1 }], 0)).toBe('About 1 min'); });
   it('writes minutes', () => { expect([0, 60, 90, 299].map(S.minutes)).toEqual(['0 min', '1 min', '1.5 min', '5 min']); });
 });
 describe('the order', () => {

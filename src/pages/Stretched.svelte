@@ -6,10 +6,10 @@
   import { clock, dayLong, daysAgo, hms, monday, ymd } from '../lib/dates';
   import { go, router } from '../lib/router.svelte';
   import { store } from '../lib/store.svelte';
-  import { between, holdsOf, minutes, nameOf, onFigure, perMuscle, spent, stretchOf, thisWeek } from '../lib/stretching';
+  import { between, holdsOf, level, minutes, nameOf, onFigure, perMuscle, spent, stretchOf, thisWeek } from '../lib/stretching';
   let { id }: { id: string } = $props();
-  const d = $derived(store.data), s = $derived(d.sessions.find((x) => x.id == id)), hs = $derived(holdsOf(d, id)), mine = $derived([...perMuscle(d, hs)].sort((a, b) => b[1] - a[1])), now = $derived(!!s?.end && daysAgo(s.start, store.now) == 0), colors = $derived(Object.fromEntries(mine.filter(([m]) => onFigure(m)).map(([m]) => [m, 'var(--str)']))), goal = $derived(store.settings.stretchGoal * 60);
-  const reached = $derived.by(() => { if (!s || !now) return []; const week = perMuscle(d, between(d, monday(store.today), store.today)); return mine.filter(([m, v]) => (week.get(m) ?? 0) >= goal && (week.get(m) ?? 0) - v < goal).map(([m]) => nameOf(m)); });
+  const d = $derived(store.data), s = $derived(d.sessions.find((x) => x.id == id)), hs = $derived(holdsOf(d, id)), mine = $derived([...perMuscle(d, hs)].sort((a, b) => b[1] - a[1])), now = $derived(!!s?.end && daysAgo(s.start, store.now) == 0), colors = $derived(Object.fromEntries(mine.filter(([m]) => onFigure(m)).map(([m]) => [m, 'var(--str)']))), goal = $derived(store.settings.stretchGoal);
+  const reached = $derived.by(() => { if (!s || !now) return []; const week = perMuscle(d, between(d, monday(store.today), store.today)); return mine.filter(([m, v]) => level(week.get(m) ?? 0, goal) >= 1 && level((week.get(m) ?? 0) - v, goal) < 1).map(([m]) => nameOf(m)); });
   const rows = $derived([...new Set(hs.map((h) => h.stretchId))].map((x) => ({ x: stretchOf(d, x), h: hs.filter((y) => y.stretchId == x) })));
   async function del() { router.back('stretch'); await store.remove({ sessions: [id], holds: hs.map((h) => h.id) }, `${s!.name} removed`); }
 </script>

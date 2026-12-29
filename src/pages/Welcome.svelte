@@ -10,7 +10,7 @@
   import { store } from '../lib/store.svelte';
   const s = $derived(store.settings); let step = $state(1), use = $state<'both' | 'lift' | 'run'>('both');
   async function next() { await store.set('use', use); await store.set('phone', startPage(use)); await store.set('pc', startPage(use, true)); step = 2; scrollTo(0, 0); }
-  async function done() { await store.set('started', true); go('', true); }
+  async function done() { go('', true); await store.set('started', true); }
 </script>
 {#snippet foot()}{#if step == 1}<button class="btn p" onclick={next}>Next</button>{:else}<button class="btn" onclick={done}>Skip</button><button class="btn p" onclick={done}>Done</button>{/if}{/snippet}
 {#if step == 1}<Page title="What do you train?" {foot}><Figure h={280} colors={{ chest: 'var(--d1)', shoulders: 'var(--d1)', biceps: 'var(--d2)', abs: 'var(--d3)', quads: 'var(--d1)', shins: 'var(--d2)', forearms: 'var(--d2)' }} />

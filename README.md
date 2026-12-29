@@ -626,9 +626,18 @@ Old pairs are **retired**, not deleted, so their kilometres stay.
 
 It has its own tab. Do you not stretch? Switch it off in **⚙ Settings**, and it is gone everywhere.
 
-At the top are the **minutes per muscle this week**, with a line at your goal. Below are your routines, each with a **Start** button.
+At the top is **your stretching figure**, and below it the minutes for each muscle this week. Both get brighter in levels:
 
-**First time?** Tap **Use the ready-made one**: nine stretches for legs and hips, about 16 minutes. The page shows a drawing of each one. Change it as you like.
+| Level | With a goal of 5 minutes |
+|---|---|
+| **Below the goal** | Under 5 |
+| **Goal** | 5 |
+| **Double** | 10 |
+| **Triple or more** | 15 |
+
+The lines on the bars are the goal, double and triple. Everything starts again on Monday. Below are your routines, each with a **Start** button.
+
+**First time?** Tap **Use the ready-made one**: nine stretches for legs and hips. The time is written in two parts: the stretching itself, and the whole time with 10 seconds to get ready for each side. The page shows a drawing of each one. Change it as you like.
 
 Just one stretch, while the coffee is brewing? Tap **One stretch**.
 
@@ -687,7 +696,7 @@ Just one stretch, while the coffee is brewing? Tap **One stretch**.
 <tr>
 <td valign="top"><b>When you finish</b><br>What you stretched, and how far each muscle is this week.</td>
 <td valign="top"><b>One muscle</b><br>Week by week. You can also follow how far you reach, as a number of your own.</td>
-<td valign="top"><b>On the front page</b><br>Switch the figure from <i>Trained</i> to <i>Stretched</i>. The two never mix.</td>
+<td valign="top"><b>On the front page</b><br>Switch the figure from <i>Trained</i> to <i>Stretched</i>. Same levels as on the Stretch page. The two never mix.</td>
 </tr>
 </table>
 

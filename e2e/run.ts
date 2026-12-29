@@ -22,12 +22,12 @@ const num = (p: Page, label: string) => p.locator(`input[aria-label="${label}"]`
 await Promise.all([
 test('first start, an empty workout, and the same training again', async () => {
   const { c, p, tap, see, count, store } = await open(PHONE, '?test', false); await see('What do you train?'); await tap('Next'); await see('A little about you'); await tap('Done', true); await see('Start workout');
-  await tap('Start workout'); await tap('Empty workout'); await p.getByLabel('Search').fill('bench press'); await tap(/^\s*Bench press/); await type(p, 'Reps', '8'); await type(p, 'Kilos', '60'); await tap('Save set'); await see('Rest');
+  await tap('Start workout'); await tap('Empty workout'); await p.getByLabel('Search').fill('bench press'); await tap(/^\s*Bench press/); await type(p, 'Reps', '8'); await type(p, 'Kilos', '60'); await tap('Save set'); await p.getByRole('timer').waitFor();
   await p.goto(`${base}?test#/log/0`); await p.reload(); await p.waitForFunction(() => (window as any).__app?.store.ready); // closed in the middle of a workout: everything is still there
-  assert.equal(await num(p, 'Reps').inputValue(), '8'); assert.equal(await num(p, 'Kilos').inputValue(), '60'); await tap('Save set'); await p.waitForFunction(() => (window as any).__app.store.data.sets.length == 2); await see('Rest');
+  assert.equal(await num(p, 'Reps').inputValue(), '8'); assert.equal(await num(p, 'Kilos').inputValue(), '60'); await tap('Save set'); await p.waitForFunction(() => (window as any).__app.store.data.sets.length == 2); await p.getByRole('timer').waitFor();
   await p.evaluate(() => { location.hash = '#/workout'; }); await tap('Finish workout'); await see('Workout is done'); await p.getByLabel('Name of the training').fill('Chest'); await tap('Save as a training'); await p.evaluate(() => { location.hash = '#/'; }); await see('Start workout');
   count.taps = 0; await tap('Start workout'); await tap('Start', true); await see('Save set and rest'); assert.equal(count.taps, 2, 'two taps, and the first set is ready to save');
-  count.taps = 0; await tap('Save set'); await p.waitForFunction(() => (window as any).__app.store.data.sets.length == 3); assert.equal(count.taps, 1, 'the same set is one tap'); assert.deepEqual(await store('store.data.sets.at(-1).weight'), 60); await see('Rest');
+  count.taps = 0; await tap('Save set'); await p.waitForFunction(() => (window as any).__app.store.data.sets.length == 3); assert.equal(count.taps, 1, 'the same set is one tap'); assert.deepEqual(await store('store.data.sets.at(-1).weight'), 60); await p.getByRole('timer').waitFor();
   await p.evaluate(() => { location.hash = '#/log/0'; }); await type(p, 'Kilos', '62.5'); await tap('Save set'); await p.evaluate(() => { location.hash = '#/workout'; }); await tap('Finish workout'); await see(/Record: 8 × 62.5 kg/); await see('+2.5 kg'); await c.close();
 }),
 test('a new exercise on a machine with blocks', async () => {
@@ -50,7 +50,7 @@ test('gyms and machines: the right one is changed and removed', async () => {
 }),
 test('a whole training is one tap for each set, also while resting', async () => {
   const { c, p, tap, see, count, store } = await open(PHONE, '?demo&test'); await p.evaluate(() => { location.hash = '#/lift'; }); await p.getByLabel('Start Push').click(); await p.waitForURL(/log\/0/); const n = await store<number>('store.data.workouts.find((w) => !w.end).items.reduce((a, i) => a + i.goal.length, 0)'), was = await store<number>('store.data.sets.length'); assert.ok(n > 5); count.taps = 0;
-  for (let k = 1; k <= n; k++) { await tap('Save set'); await p.waitForFunction((x) => (window as any).__app.store.data.sets.length == x, was + k); if (k == 1) { await see('Rest'); await p.getByLabel('15 seconds more rest').click(); await store('store.addRest(-1000)'); await see('Rest is over. Next set!'); } if (k < n) await p.waitForFunction(() => location.hash.includes('log')); }
+  for (let k = 1; k <= n; k++) { await tap('Save set'); await p.waitForFunction((x) => (window as any).__app.store.data.sets.length == x, was + k); if (k == 1) { await p.getByRole('timer').waitFor(); await p.getByLabel('15 seconds more rest').click(); await store('store.addRest(-1000)'); await see('Rest is over. Next set!'); } if (k < n) await p.waitForFunction(() => location.hash.includes('log')); }
   assert.equal(count.taps, n); await p.waitForURL(/workout/); await see('Finish workout'); await tap('Finish workout'); await see('Push is done'); await c.close();
 }),
 test('the map behind a route, and no map without internet', async () => {
@@ -110,7 +110,7 @@ test('stretching, from the ready-made routine to the minutes', async () => {
   assert.deepEqual(await store('store.data.holds.map((h) => [h.stretchId, h.side, h.time])'), [['firelog', 'L', 60], ['firelog', 'R', 60]]);
   await see('Seated forward bend, one leg'); await tap('Start now'); await pass(30); await tap('Skip'); await holds(3); const half = await store<number>('store.data.holds[2].time'); assert.ok(half >= 29 && half <= 31, `held ${half}`); // skipped halfway: the half still counts
   await tap('Skip'); await see('both legs'); await tap('The list'); await see('1 of 9'); await see('1 of 2 done'); await tap('Go on', true); await see('both legs'); await tap('The list');
-  await p.reload(); await p.waitForFunction(() => (window as any).__app?.store.ready); await see('1 of 9'); await tap('Finish'); await see('Stretching is done'); await see('1 min'); await tap('Done'); await see('Minutes this week');
+  await p.reload(); await p.waitForFunction(() => (window as any).__app?.store.ready); await see('1 of 9'); await tap('Finish'); await see('Stretching is done'); await see('1 min'); await tap('Done'); await see('Stretched this week'); assert.ok(await p.locator('.fig svg').evaluateAll((l) => l.some((x) => /var\(--s[0-3]\)/.test(x.outerHTML))), 'the figure is coloured by level');
   assert.ok(!(await store('timer.turn'))); await p.goto(`${p.url().split('#')[0]}#/history`); await tap('Stretching'); await see('Stretching, 2.5 min'); await c.close();
 }),
 test('data from the version before stretching is kept', async () => {

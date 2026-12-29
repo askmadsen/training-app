@@ -15,6 +15,7 @@
   import { average, kmPerWeek, liftName, liftValue, setsPerMuscle, thenAndNow, weightAt } from '../lib/stats';
   import { between, minutes, spent, stretchColors, thisWeek } from '../lib/stretching';
   import GoalBars from '../ui/GoalBars.svelte';
+  import StretchKey from '../ui/StretchKey.svelte';
   import { store } from '../lib/store.svelte';
   import { dayOf, weekOf } from '../lib/week';
   import type { Block, LiftShow, Muscle } from '../lib/types';
@@ -36,7 +37,7 @@
 
 {#if b.kind == 'figure'}
   {const L = $derived(s.use != 'run' && !wide && s.phone.some((x) => x.kind == 'lifts' && x.on))}{const R = $derived(s.use != 'lift' && !wide && s.phone.some((x) => x.kind == 'dists' && x.on))}
-  {#if wide}<div class="card" style="padding-bottom:20px"><div class="row sb"><span class="row" style="gap:18px"><b>{s.height} cm</b>{#if s.followWeight && weightAt(d, today)}<a href="#/weight" style="padding:6px 0"><b>{weightAt(d, today)!.toFixed(1)} kg</b></a>{/if}</span><div class="seg" style="width:{pink ? 360 : 290}px"><button class={[mode == 'last' && 'on']} onclick={() => { mode = 'last'; }}>Last trained</button><button class={[mode == 'week' && 'on']} onclick={() => { mode = 'week'; }}>This week</button>{#if pink}<button class={[mode == 'stretch' && 'pk']} onclick={() => { mode = 'stretch'; }}>Stretched</button>{/if}</div></div><div style="margin:16px 0"><Figure h={590} which="both" {colors} onmuscle={tap} /></div>{#if mode == 'last'}<Key />{:else}<p class="soft sm c">{mode == 'week' ? 'The stronger the orange, the more sets this week' : `Fuller pink: closer to ${s.stretchGoal} minutes this week`}</p>{/if}</div>
+  {#if wide}<div class="card" style="padding-bottom:20px"><div class="row sb"><span class="row" style="gap:18px"><b>{s.height} cm</b>{#if s.followWeight && weightAt(d, today)}<a href="#/weight" style="padding:6px 0"><b>{weightAt(d, today)!.toFixed(1)} kg</b></a>{/if}</span><div class="seg" style="width:{pink ? 360 : 290}px"><button class={[mode == 'last' && 'on']} onclick={() => { mode = 'last'; }}>Last trained</button><button class={[mode == 'week' && 'on']} onclick={() => { mode = 'week'; }}>This week</button>{#if pink}<button class={[mode == 'stretch' && 'pk']} onclick={() => { mode = 'stretch'; }}>Stretched</button>{/if}</div></div><div style="margin:16px 0"><Figure h={590} which="both" {colors} onmuscle={tap} /></div>{#if mode == 'last'}<Key />{:else if mode == 'stretch'}<StretchKey goal={s.stretchGoal} />{:else}<p class="soft sm c">The stronger the orange, the more sets this week</p>{/if}</div>
   {:else}
     {#if pink}<div class="seg"><button class={[mode != 'stretch' && 'on']} aria-pressed={mode != 'stretch'} onclick={() => { mode = 'last'; }}>Trained</button><button class={[mode == 'stretch' && 'pk']} aria-pressed={mode == 'stretch'} onclick={() => { mode = 'stretch'; }}>Stretched</button></div>{/if}
     {const side = $derived(L || R)}
@@ -45,7 +46,7 @@
       <div style="margin:0 {side ? -22 : 0}px"><Figure h={(side ? 440 : 400) - (pink ? 40 : 0)} which={flip ? 'back' : 'front'} colors={mode == 'stretch' ? colors : undefined} onmuscle={tap} /></div>
       {#if side}{#if R}{@render times(true)}{:else}<i></i>{/if}{/if}
     </div>
-    <button class="sm soft c" style="min-height:32px" onclick={() => { flip = !flip; }}>Tap a muscle · <u>turn around ↻</u></button>{#if mode == 'stretch'}<p class="soft sm c">Fuller pink: closer to {s.stretchGoal} minutes this week</p>{:else}<Key />{/if}
+    <button class="sm soft c" style="min-height:32px" onclick={() => { flip = !flip; }}>Tap a muscle · <u>turn around ↻</u></button>{#if mode == 'stretch'}<StretchKey goal={s.stretchGoal} />{:else}<Key />{/if}
     {#if flip && mode != 'stretch' && waiting.length}<div class="stack">{#each waiting.filter((x) => !onFront(x.m)).slice(0, 4) as x}<a class="card row" href="#/muscle/{x.m}"><span class="grow"><b>{muscleName(x.m)}</b><br><span class="soft sm">{long(ymd(x.at))}, {x.what}</span></span><span>{ago(x.n)}</span></a>{/each}</div>{/if}
   {/if}
 {:else if b.kind == 'lifts'}{#if wide || !s.phone.some((x) => x.kind == 'figure' && x.on)}<div class="card"><h2>Lifting</h2>{#each s.lifts as l}{const v = $derived(liftValue(d, l))}<a class="li" href={open(l)}><span class="grow">{liftName(d, l)}</span><b style="font-size:20px;white-space:nowrap">{v?.value ?? '–'}</b><span class="soft sm" style="width:58px">{v?.text ?? ''}</span></a>{/each}</div>{/if}

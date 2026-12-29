@@ -55,6 +55,8 @@ export function after(d: Data, s: StretchSession, p: Place): Place | undefined {
 }
 /** How long a routine takes, with the time to get ready */
 export const length = (d: Data, items: RoutineItem[], ready: number) => items.reduce((t, i) => t + i.sets * sidesOf(stretchOf(d, i.stretchId)).length * (i.hold + ready), 0);
+/** The whole time, and how much of it is stretching. The rest is getting ready and changing side. */
+export const about = (d: Data, items: RoutineItem[], ready: number) => { const m = (r: number) => Math.max(1, Math.round(length(d, items, r) / 60)), all = m(ready), held = m(0); return all == held ? `About ${all} min` : `${held} min of stretching, about ${all} with changes`; };
 export const howLong = (d: Data, i: RoutineItem) => `${i.sets > 1 ? `${i.sets} × ` : ''}${i.hold} s${stretchOf(d, i.stretchId).sides ? ' each side' : ''}`;
 
 export const activeStretch = (d: Data) => d.sessions.filter((s) => !s.end).sort((a, b) => b.start - a.start)[0];
@@ -67,6 +69,9 @@ export function thisWeek(d: Data, today: string): [StretchMuscle, number][] { co
 export const minutes = (s: number) => { const m = Math.round(s / 30) / 2; return `${m} min`; };
 /** Time really spent, both sides */
 export const spent = (holds: Hold[]) => holds.reduce((t, h) => t + h.time, 0);
-/** Pink on the figure: fuller the closer to the goal */
-export const stretchColors = (d: Data, s: Settings, today: string): Partial<Record<Muscle, string>> => Object.fromEntries([...perMuscle(d, between(d, monday(today), today))].filter(([m, v]) => onFigure(m) && v > 0).map(([m, v]) => [m, `color-mix(in srgb, var(--str) ${Math.round(25 + 75 * Math.min(1, v / 60 / s.stretchGoal))}%, var(--muscle))`]));
+/** 0: below the goal, 1: reached, 2: double, 3: triple or more. Rounded as the minutes are written, so the two always agree. */
+export const level = (seconds: number, goal: number) => Math.min(3, Math.floor(Math.round(seconds / 30) / 2 / goal));
+export const LEVELS = ['Below the goal', 'Goal', 'Double', 'Triple or more'];
+/** The figure, coloured by the level of each muscle this week */
+export const stretchColors = (d: Data, s: Settings, today: string): Partial<Record<Muscle, string>> => Object.fromEntries([...perMuscle(d, between(d, monday(today), today))].filter(([m, v]) => onFigure(m) && v > 0).map(([m, v]) => [m, `var(--s${level(v, s.stretchGoal)})`]));
 export const lastStretched = (d: Data, m: StretchMuscle) => { const l = d.holds.filter((h) => stretchOf(d, h.stretchId).main.includes(m)).map((h) => h.at); return l.length ? Math.max(...l) : undefined; };
