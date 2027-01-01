@@ -3,7 +3,7 @@ import { addDays, fromYmd, monday } from './dates';
 import { bestsOf } from './running';
 import { DEFAULTS, startPage } from './defaults';
 import { READY_MADE, sidesOf, stretchOf } from './stretching';
-import { TABLES, type Data, type Lap, type Run, type SetRow, type Track, type Training, type Workout } from './types';
+import { TABLES, type Data, type Lap, type Part, type Run, type SetRow, type Track, type Training, type Workout } from './types';
 
 /** Always the same "random" numbers */
 const seeded = (seed: number) => () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -46,11 +46,10 @@ export function make(today: string): { data: Data; tracks: Track[] } {
   }
   for (let i = 0; i <= 330; i++) { const date = addDays(today, -330 + i), f = i / 330; d.days.push({ id: date, restHr: Math.round(59 - 7 * f + (rnd() - .5) * 3), ...(i % 4 == 0 ? { vo2: 43 + 5 * f } : {}) }); if (i % 3 == 0) d.weights.push({ id: `kg${i}`, date, value: Math.round((90.2 - 6 * f + (rnd() - .5) * .9) * 10) / 10, at: at(date, 7, 5) }); if (i % 14 == 0) d.entries.push({ id: `wa${i}`, numberId: 'waist', date, value: Math.round((94 - 6 * f + (rnd() - .5) * .4) * 2) / 2, at: at(date, 8) }); }
   d.numbers = [{ id: 'waist', name: 'Waist', unit: 'cm', goal: 86, inThen: true }];
-  d.weekdays = ([[0, , 'Easy run'], [1, 'push'], [3, 'pull', 'Intervals'], [5, , 'Long run'], [6, 'legs']] as [number, string?, string?][]).map(([k, l, r]) => ({ id: String(k), lift: l, run: r, every: 1, from: addDays(today, -300) }));
+  const from = addDays(today, -300), P = (part: Part, what: string, days: number[], since = from) => ({ id: `${part}-${what}`, part, what, days, every: 1 as const, from: since }); d.plans = [P('lift', 'push', [1]), P('lift', 'pull', [3]), P('lift', 'legs', [6]), P('run', 'Easy run', [0]), P('run', 'Intervals', [3]), P('run', 'Long run', [5]), P('stretch', 'after', [0, 6]), P('stretch', 'legs', [2, 4], addDays(today, -70))];
   d.routines = [{ ...READY_MADE, id: 'legs', order: 0 }, { id: 'after', name: 'After a run', order: 1, items: [{ stretchId: 'calf', hold: 60, sets: 1 }, { stretchId: 'quad', hold: 60, sets: 1 }, { stretchId: 'hamstring', hold: 60, sets: 2 }] }];
   const legs = d.routines[0]!; legs.items = legs.items.map((i) => ['hamstring', 'hip'].includes(i.stretchId) ? { ...i, sets: 2 } : i);
   for (let w = 38; w < 48; w++) for (const [k, r, h] of [[0, 1, 7], [2, 0, 20], [4, 0, 20], [6, 1, 11]] as const) { const date = addDays(addDays(start, w * 7), k); if (date >= today || (w < 41 && k > 2) || rnd() < .14) continue; const q = d.routines[r]!, id = `st${w}${k}`; let t = at(date, h, 50); d.sessions.push({ id, routineId: q.id, name: q.name, start: t, items: q.items }); for (const i of q.items) for (let n = 0; n < i.sets; n++) for (const side of sidesOf(stretchOf(d, i.stretchId))) { t += (i.hold + 10) * 1000; d.holds.push({ id: `${id}${i.stretchId}${n}${side}`, sessionId: id, stretchId: i.stretchId, side, n, time: i.hold, at: t }); } d.sessions.at(-1)!.end = t + 5000; }
-  for (const w of d.weekdays) if (w.id == '0' || w.id == '6') w.stretch = 'after'; d.weekdays.push(...['2', '4'].map((id) => ({ id, stretch: 'legs', every: 1 as const, from: addDays(today, -70) })));
   d.settings = Object.entries({ ...DEFAULTS, started: true, height: 182, followWeight: true, weightGoal: 80, gymId: 'north', lastBackup: at(addDays(today, -3), 20), lifts: [{ exerciseId: 'squat', show: 'single', reps: 8 }, { exerciseId: 'bench-press', show: 'best', reps: 8 }, { exerciseId: 'deadlift', show: 'single', reps: 8 }], race: { name: 'Spring half', date: addDays(today, 117) }, phone: startPage('both'), pc: startPage('both', true) }).filter(([, v]) => v !== undefined).map(([id, value]) => ({ id, value }));
   return { data: d, tracks };
 }

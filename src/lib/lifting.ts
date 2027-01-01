@@ -1,7 +1,7 @@
 /** The rules for lifting. Everything is worked out from the saved sets, so correcting a set corrects everything. */
 import { CRUSH, isGripper, allExercises } from './exercises';
 import { daysAgo, ymd } from './dates';
-import type { Data, Exercise, LiftShow, Machine, MoreRule, Muscle, RepPlan, SetRow, Settings, Training, Unit, Workout, WorkoutItem } from './types';
+import type { Data, Drop, Exercise, LiftShow, Machine, MoreRule, Muscle, RepPlan, SetRow, Settings, Tag, Training, Unit, Workout, WorkoutItem } from './types';
 
 export const LB = 0.45359237;
 export const round = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
@@ -26,9 +26,17 @@ export function gymMachines(d: Data, gymId: string, q = ''): [string, MachineLin
 export const machineName = (m: Machine | undefined, d: Data) => m ? `${d.gyms.find((g) => g.id == m.gymId)?.name ?? 'Gym'}${m.label ? `, ${/^\d/.test(m.label) ? 'no. ' : ''}${m.label}` : ''}` : '';
 
 // ---------- Writing sets ----------
-type W = Pick<SetRow, 'reps' | 'weight' | 'unit'>;
+type W = Pick<SetRow, 'reps' | 'weight' | 'unit' | 'drops' | 'tag'>;
+export const TAGS: [Tag, string][] = [['pause', 'Pause'], ['slow', 'Slow'], ['other', 'Other']];
+/** All reps of a set, also the ones after the weight was dropped */
+export const repsOf = (s: Pick<SetRow, 'reps' | 'drops'>) => s.reps + (s.drops ?? []).reduce((n, x) => n + x.reps, 0);
+/** The parts of a set: one, or more when the weight was dropped */
+export const partsOf = <T extends Pick<SetRow, 'reps' | 'weight' | 'drops'>>(s: T): T[] => [{ ...s, drops: undefined }, ...(s.drops ?? []).map((x) => ({ ...s, ...x, drops: undefined }))];
+/** 6 × 80 kg, 2 × 24 → 4 × 18 kg when the weight was dropped, and (pause) behind a set with a tag */
 export const amount = (w: number, unit: Unit) => unit == 'letter' ? letter(w) : num(w);
 export function fmtSet(s: W, e: Pick<Exercise, 'count'>, unit = true): string {
+  if (s.tag) return `${fmtSet({ ...s, tag: undefined }, e, unit)} (${s.tag})`;
+  if (s.drops?.length) { const first = s.unit == 'block' || s.unit == 'letter', l = partsOf(s); return l.map((x, i) => fmtSet(x, e, unit && i == (first ? 0 : l.length - 1))).join(' → '); }
   if (e.count == 'time') return `${s.reps} s${s.weight ? ` + ${num(s.weight)}${unit ? ` ${s.unit}` : ''}` : ''}`;
   if (e.count == 'body') return s.weight ? `${s.reps} × ${s.weight > 0 ? '+' : '−'}${num(Math.abs(s.weight))}${unit ? ` ${s.unit}` : ''}` : `${s.reps}${unit ? ' reps' : ''}`;
   if (s.unit == 'block' || s.unit == 'letter') return `${s.reps} × ${unit ? `${s.unit} ` : ''}${amount(s.weight, s.unit)}`;
@@ -51,9 +59,11 @@ export const setsOf = (d: Data, workoutId: string, exerciseId?: string) => (byWo
 export const finished = (d: Data) => d.workouts.filter((w) => w.end).sort((a, b) => b.start - a.start);
 export const active = (d: Data) => d.workouts.filter((w) => !w.end).sort((a, b) => b.start - a.start)[0];
 export interface Past { workout: Workout; sets: SetRow[]; goal: number[]; machineId?: string }
-/** Earlier times this exercise was done, newest first */
-export function history(d: Data, exerciseId: string, o: { machineId?: string; before?: number; notIn?: string } = {}): Past[] {
-  const by = new Map<string, SetRow[]>(); for (const s of setsFor(d, exerciseId)) if (s.workoutId != o.notIn && (!o.machineId || s.machineId == o.machineId)) { const l = by.get(s.workoutId); l ? l.push(s) : by.set(s.workoutId, [s]); }
+/** A normal set, which can be compared with other normal sets */
+export const plain = (s: Pick<SetRow, 'tag'>) => !s.tag;
+/** Earlier times this exercise was done, newest first. plain: only normal sets. tag: only sets with that tag */
+export function history(d: Data, exerciseId: string, o: { machineId?: string; before?: number; notIn?: string; plain?: boolean; tag?: Tag } = {}): Past[] {
+  const by = new Map<string, SetRow[]>(); for (const s of setsFor(d, exerciseId)) if (s.workoutId != o.notIn && (!o.plain || plain(s)) && (!o.tag || s.tag == o.tag) && (!o.machineId || s.machineId == o.machineId)) { const l = by.get(s.workoutId); l ? l.push(s) : by.set(s.workoutId, [s]); }
   return d.workouts.filter((w) => by.has(w.id) && (!o.before || w.start < o.before)).sort((a, b) => b.start - a.start).map((workout) => { const sets = by.get(workout.id)!.sort((a, b) => a.n - b.n || a.at - b.at); return { workout, sets, goal: workout.items.find((i) => i.exerciseId == exerciseId)?.goal ?? [], machineId: sets[0]!.machineId }; });
 }
 const sameGoal = (a: number[], b: number[]) => a.length == b.length && a.every((x, i) => x == b[i]);
@@ -65,16 +75,17 @@ export const clampTo = (v: number, e: Exercise, m?: Machine) => e.count == 'stac
 // ---------- Filling in ----------
 /** Is this exercise in a workout under a rep plan? Then only workouts with the same goal are compared. */
 export const planOf = (d: Data, w: Workout, exerciseId: string): RepPlan | undefined => { const t = d.trainings.find((x) => x.id == w.trainingId), p = t?.free ? undefined : t?.plan; return p?.on && p.exerciseIds.includes(exerciseId) ? p : undefined; };
-/** The time shown as "last time": the same machine, and the same step when there is a rep plan */
-export function lastTime(d: Data, w: Workout, item: WorkoutItem): Past | undefined { const e = exercise(d, item.exerciseId), h = history(d, item.exerciseId, { before: w.start, notIn: w.id, machineId: perMachine(e) ? item.machineId ?? '-' : undefined }); return (planOf(d, w, item.exerciseId) ? h.find((p) => sameGoal(p.goal, item.goal)) : undefined) ?? h[0]; }
-export interface Filled { reps: number; weight: number; unit: Unit; from: 'last' | 'before' | 'plan' | 'more' | 'new' }
-/** Reps and weight for set n (from 0): the same set last time, or the set before it today */
-export function prefill(d: Data, w: Workout, item: WorkoutItem, n: number): Filled {
-  const e = exercise(d, item.exerciseId), m = d.machines.find((x) => x.id == item.machineId), today = setsOf(d, w.id, item.exerciseId), unit: Unit = perMachine(e) && m ? m.unit : e.unit ?? 'kg';
-  if (item.planned?.[n] != null) return { reps: item.goal[n] ?? item.goal.at(-1) ?? 8, weight: item.planned[n]!, unit, from: item.raised ? 'more' : 'plan' };
-  const last = lastTime(d, w, item), same = last?.sets[n], prev = today.filter((s) => !perMachine(e) || s.machineId == item.machineId).at(-1); // another machine has other numbers
-  if (same) return { reps: same.reps, weight: same.weight, unit: same.unit, from: 'last' };
-  if (prev) return { reps: item.goal[n] ?? prev.reps, weight: prev.weight, unit: prev.unit, from: 'before' };
+/** The time shown as "last time": normal sets on the same machine, and the same step when there is a rep plan. With a tag, the last sets with the same one */
+export function lastTime(d: Data, w: Workout, item: WorkoutItem, tag?: Tag): Past | undefined { const e = exercise(d, item.exerciseId), h = history(d, item.exerciseId, { before: w.start, notIn: w.id, machineId: perMachine(e) ? item.machineId ?? '-' : undefined, ...(tag ? { tag } : { plain: true }) }); return (!tag && planOf(d, w, item.exerciseId) ? h.find((p) => sameGoal(p.goal, item.goal)) : undefined) ?? h[0]; }
+export interface Filled { reps: number; weight: number; unit: Unit; drops?: Drop[]; note?: string; from: 'last' | 'before' | 'plan' | 'more' | 'new' }
+/** Reps and weight for set n (from 0): the same set last time, or the set before it today. Normal sets follow normal sets, and a tag follows the same tag. */
+export function prefill(d: Data, w: Workout, item: WorkoutItem, n: number, tag?: Tag): Filled {
+  const e = exercise(d, item.exerciseId), m = d.machines.find((x) => x.id == item.machineId), today = setsOf(d, w.id, item.exerciseId), like = today.slice(0, n).filter((s) => s.tag == tag), k = n - today.slice(0, n).filter((s) => s.tag != tag).length, unit: Unit = perMachine(e) && m ? m.unit : e.unit ?? 'kg';
+  if (!tag && item.planned?.[n] != null) return { reps: item.goal[n] ?? item.goal.at(-1) ?? 8, weight: item.planned[n]!, unit, from: item.raised ? 'more' : 'plan' };
+  const last = lastTime(d, w, item, tag), same = last?.sets[k], prev = (like.length ? like : today).filter((s) => !perMachine(e) || s.machineId == item.machineId).at(-1); // another machine has other numbers
+  if (same) return { reps: same.reps, weight: same.weight, unit: same.unit, ...(same.drops && { drops: same.drops }), ...(same.note && { note: same.note }), from: 'last' };
+  if (tag && !like.length) { const { drops: _, ...normal } = prefill(d, w, item, n); return { ...normal, from: 'new' }; } // the first time with this tag: what you were going to lift anyway
+  if (prev) return { reps: item.goal[n] ?? prev.reps, weight: prev.weight, unit: prev.unit, ...(tag && prev.tag == tag && prev.note && { note: prev.note }), from: 'before' };
   const goal = item.goal[n] ?? (e.count == 'time' ? 30 : 8);
   return { reps: goal, weight: last?.sets.at(-1)?.weight ?? (e.count == 'stack' ? m ? Math.min(m.to, m.from + m.step * 3) : 1 : e.count == 'free' ? e.equip == 'barbell' ? 20 : isGripper(e) ? CRUSH[0]![1] : 10 : 0), unit, from: 'new' };
 }
@@ -87,7 +98,7 @@ export interface Best { set: SetRow; value: number }
 export function best(d: Data, e: Exercise, show: LiftShow['show'] = 'single', reps = 1, o: { machineId?: string; until?: number } = {}): Best | undefined {
   let b: Best | undefined;
   for (const s of setsFor(d, e.id)) {
-    if (s.reps < 1 || (o.machineId && s.machineId != o.machineId) || (o.until && s.at > o.until) || (show == 'best' && s.reps < reps)) continue;
+    if (s.reps < 1 || s.tag || (o.machineId && s.machineId != o.machineId) || (o.until && s.at > o.until) || (show == 'best' && s.reps < reps)) continue;
     const kg = s.unit == 'lb' ? s.weight * LB : s.weight, reach = e.count == 'time' || (e.count == 'body' && !s.weight), value = reach ? s.reps / 1000 : show == 'est' && (s.unit == 'kg' || s.unit == 'lb') && e.count != 'body' ? estimate(kg, s.reps) : kg;
     if (!b || better(value, b.value, e) || (value == b.value && (s.reps > b.set.reps || (s.reps == b.set.reps && s.at < b.set.at)))) b = { set: s, value };
   }
@@ -102,21 +113,23 @@ export function records(d: Data): { e: Exercise; machine?: Machine; best: Best }
 }
 /** Is a set better than everything before it, for its number of reps or more? The first time something is done is not a record. */
 export function isRecord(d: Data, s: SetRow): boolean {
-  const e = exercise(d, s.exerciseId), val = (x: SetRow) => x.unit == 'lb' ? x.weight * LB : x.weight; let any = false;
-  for (const o of setsFor(d, s.exerciseId)) { if (o.id == s.id || (perMachine(e) && o.machineId != s.machineId) || o.at > s.at || (o.at == s.at && o.id > s.id)) continue; if (o.workoutId != s.workoutId) any = true; if (o.reps >= s.reps && !better(val(s), val(o), e)) return false; }
+  if (s.tag) return false; const e = exercise(d, s.exerciseId), val = (x: SetRow) => x.unit == 'lb' ? x.weight * LB : x.weight; let any = false;
+  for (const o of setsFor(d, s.exerciseId)) { if (o.id == s.id || o.tag || (perMachine(e) && o.machineId != s.machineId) || o.at > s.at || (o.at == s.at && o.id > s.id)) continue; if (o.workoutId != s.workoutId) any = true; if (o.reps >= s.reps && !better(val(s), val(o), e)) return false; }
   return any;
 }
 
 // ---------- One workout ----------
+/** All kilos of one set: every rep with the weight it was done with. */
+export const setKilos = (s: SetRow, e: Exercise, m?: Machine, none = 0) => partsOf(s).reduce((n, x) => n + (kilos(x, m) ?? none) * x.reps * (e.equip == 'dumbbell' ? 2 : 1), 0);
 /** All kilos of a workout. Dumbbells count for both hands. Blocks without known kilos and body weight are left out. */
-export const volume = (d: Data, sets: SetRow[]) => sets.reduce((sum, s) => { const e = exercise(d, s.exerciseId); if (e.count == 'body' || e.count == 'time' || e.less) return sum; const k = kilos(s, d.machines.find((m) => m.id == s.machineId)); return sum + (k ?? 0) * s.reps * (e.equip == 'dumbbell' ? 2 : 1); }, 0);
-/** What went up since last time, for the summary */
+export const volume = (d: Data, sets: SetRow[]) => sets.reduce((sum, s) => { const e = exercise(d, s.exerciseId); if (e.count == 'body' || e.count == 'time' || e.less) return sum; return sum + setKilos(s, e, d.machines.find((m) => m.id == s.machineId)); }, 0);
+/** What went up since last time, for the summary. Sets with a tag are not compared. */
 export function gains(d: Data, w: Workout): { e: Exercise; text: string; up: boolean; record?: SetRow }[] {
-  return w.items.flatMap((item) => {
-    const sets = setsOf(d, w.id, item.exerciseId); if (!sets.length) return [];
-    const e = exercise(d, item.exerciseId), last = lastTime(d, w, { ...item, machineId: sets[0]!.machineId }), record = sets.filter((s) => isRecord(d, s)).sort((a, b) => better(a.weight, b.weight, e) ? -1 : 1)[0];
+  return w.items.flatMap((item): { e: Exercise; text: string; up: boolean; record?: SetRow }[] => {
+    const all = setsOf(d, w.id, item.exerciseId), sets = all.filter(plain), e = exercise(d, item.exerciseId); if (!all.length) return []; if (!sets.length) return [{ e, text: '', up: false }];
+    const last = lastTime(d, w, { ...item, machineId: sets[0]!.machineId }), record = sets.filter((s) => isRecord(d, s)).sort((a, b) => better(a.weight, b.weight, e) ? -1 : 1)[0];
     if (!last) return [{ e, text: 'First time', up: false, record }];
-    const top = (x: SetRow[]) => x.reduce((a, b) => better(b.weight, a.weight, e) || (b.weight == a.weight && b.reps > a.reps) ? b : a), a = top(last.sets), b = top(sets), dw = round(b.weight - a.weight, 2), dr = sets.reduce((n, s) => n + s.reps, 0) - last.sets.reduce((n, s) => n + s.reps, 0);
+    const top = (x: SetRow[]) => x.reduce((a, b) => better(b.weight, a.weight, e) || (b.weight == a.weight && b.reps > a.reps) ? b : a), a = top(last.sets), b = top(sets), dw = round(b.weight - a.weight, 2), dr = sets.reduce((n, s) => n + repsOf(s), 0) - last.sets.reduce((n, s) => n + repsOf(s), 0);
     const u = b.unit == 'block' ? ` block${Math.abs(dw) == 1 ? '' : 's'}` : b.unit == 'letter' ? ' step' : ` ${b.unit}`, sign = (n: number) => n > 0 ? '+' : '−';
     return [{ e, record, up: a.unit == b.unit && dw ? better(dw, 0, e) : dr > 0, text: a.unit == b.unit && dw ? `${sign(dw)}${num(Math.abs(dw))}${u}` : dr ? `${sign(dr)}${Math.abs(dr)} ${e.count == 'time' ? 's' : Math.abs(dr) == 1 ? 'rep' : 'reps'}` : 'same' }];
   });
@@ -142,7 +155,7 @@ export const ruleFor = (e: Exercise, s: Settings): MoreRule => ({ ...s.more, ...
 /** Should the weight go up? All reps, several workouts in a row, trained steadily, and the same weights set by set. */
 export function moreWeight(d: Data, s: Settings, exerciseId: string, o: { now: number; machineId?: string; goal?: number[]; notIn?: string }): MoreWeight | undefined {
   const e = exercise(d, exerciseId), rule = ruleFor(e, s); if (!rule.on || e.count == 'time') return;
-  const all = history(d, exerciseId, { notIn: o.notIn, machineId: perMachine(e) ? o.machineId ?? '-' : undefined }).filter((p) => p.workout.end || o.notIn), goal = o.goal?.length ? o.goal : all[0]?.goal ?? [];
+  const all = history(d, exerciseId, { plain: true, notIn: o.notIn, machineId: perMachine(e) ? o.machineId ?? '-' : undefined }).filter((p) => p.workout.end || o.notIn), goal = o.goal?.length ? o.goal : all[0]?.goal ?? [];
   const h = goal.length ? all.filter((p) => !p.goal.length || sameGoal(p.goal, goal)) : all; if (!h.length) return;
   const first = h[0]!, m = d.machines.find((x) => x.id == first.machineId), unit = first.sets[0]!.unit, st = step(e, unit, m), hit = (p: Past) => { const g = goal.length ? goal : first.sets.map((x) => x.reps); return p.sets.length >= g.length && g.every((r, i) => p.sets[i]!.reps >= r); }, sameW = (p: Past) => p.sets.length >= first.sets.length && first.sets.every((x, i) => p.sets[i]!.weight == x.weight && p.sets[i]!.unit == x.unit);
   if (e.count == 'body' && !first.sets.some((x) => x.weight)) return;
@@ -154,7 +167,7 @@ export function moreWeight(d: Data, s: Settings, exerciseId: string, o: { now: n
   return { ready: checks.every((c) => c.ok) && room, checks, past: h.slice(0, 4), next, raise: rule.raise, step: st, unit, rule, snoozed };
 }
 /** "Not yet": quiet until this many workouts have been done */
-export const snoozeUntil = (d: Data, e: Exercise, machineId?: string) => ({ key: perMachine(e) && machineId ? machineId : e.id, n: history(d, e.id, { machineId: perMachine(e) ? machineId : undefined }).filter((p) => p.workout.end).length + 3 });
+export const snoozeUntil = (d: Data, e: Exercise, machineId?: string) => ({ key: perMachine(e) && machineId ? machineId : e.id, n: history(d, e.id, { plain: true, machineId: perMachine(e) ? machineId : undefined }).filter((p) => p.workout.end).length + 3 });
 
 // ---------- Rep plan ----------
 export const BREAK_DAYS = 14, BREAK_EXTRA = 2;
@@ -170,14 +183,32 @@ export function planState(d: Data, t: Training, now: number): PlanState | undefi
 }
 /** Weights for the next step: the weight last used for that many reps, and one step more than the heaviest for reps never done */
 export function planWeights(d: Data, t: Training, exerciseId: string, goal: number[], machineId?: string): { now?: Past; weights?: number[]; unit: Unit } {
-  const e = exercise(d, exerciseId), h = history(d, exerciseId, { machineId: perMachine(e) ? machineId : undefined }), now = h.find((p) => p.workout.trainingId == t.id) ?? h[0]; if (!now) return { unit: 'kg' };
+  const e = exercise(d, exerciseId), h = history(d, exerciseId, { plain: true, machineId: perMachine(e) ? machineId : undefined }), now = h.find((p) => p.workout.trainingId == t.id) ?? h[0]; if (!now) return { unit: 'kg' };
   const unit = now.sets[0]!.unit, m = d.machines.find((x) => x.id == now.machineId), same = h.filter((p) => p.sets[0]!.unit == unit && p.machineId == now.machineId), top = now.sets.reduce((a, b) => better(b.weight, a, e) ? b.weight : a, now.sets[0]!.weight), low = Math.min(...now.sets.map((x) => x.reps), ...now.goal);
   const weights = goal.map((r) => { for (const p of same) { const i = p.goal.indexOf(r), s = (i >= 0 ? p.sets[i] : undefined) ?? [...p.sets].reverse().find((x) => x.reps == r); if (s) return s.weight; } return r < low ? clampTo(round(top + step(e, unit, m) * (e.less ? -1 : 1), 2), e, m) : now.sets[0]!.weight; });
   return { now, weights, unit };
 }
+// ---------- Supersets ----------
+type Linked = { exerciseId: string; group?: string };
+/** The places of the exercises in the same superset, this one too. One that is alone is no superset. */
+export function partners(items: Linked[], i: number): number[] { const g = items[i]?.group, l = g ? items.flatMap((x, k) => x.group == g ? [k] : []) : []; return l.length > 1 ? l : [i]; }
+/** Superset A, Superset B. Empty for an exercise on its own */
+export function supersetName(items: Linked[], i: number): string { const p = partners(items, i); if (p.length < 2) return ''; const first = items.flatMap((_, k) => { const q = partners(items, k); return q.length > 1 && q[0] == k ? [k] : []; }); return `Superset ${letter(first.indexOf(p[0]!) + 1)}`; }
+export const link = <T extends Linked>(items: T[], ids: string[], group: string): T[] => items.map((x) => ids.includes(x.exerciseId) ? { ...x, group } : x);
+export const unlink = <T extends Linked>(items: T[], group: string): T[] => items.map((x) => x.group == group ? { ...x, group: undefined } : x);
+/** What comes after a set, when n[k] sets of exercise k are done. In a superset the others take their turn first, and the rest comes after the round. Otherwise the same exercise until its goal is reached, then the next one that is not done. */
+export function afterSet(items: WorkoutItem[], n: number[], i: number): { next?: number; rest: boolean } {
+  const open = (k: number) => !items[k]!.skipped && (!items[k]!.goal.length || n[k]! < items[k]!.goal.length), left = (k: number) => open(k) && (!!items[k]!.goal.length || !n[k]), group = partners(items, i);
+  if (group.length > 1) {
+    const turn = [...group.filter((k) => k > i), ...group.filter((k) => k < i)].find((k) => open(k) && n[k]! < n[i]!); if (turn != null) return { next: turn, rest: false };
+    const round = group.filter(open).sort((a, b) => n[a]! - n[b]! || a - b)[0]; if (round != null) return { next: round, rest: true };
+  } else if (!items[i]!.goal.length || left(i)) return { next: i, rest: true };
+  for (let k = 1; k <= items.length; k++) { const j = (i + k) % items.length; if (left(j)) return { next: j, rest: true }; } return { rest: false };
+}
+
 export const doneCount = (d: Data, w: Workout) => w.items.filter((i) => { const n = setsOf(d, w.id, i.exerciseId).length; return i.goal.length ? n >= i.goal.length : n > 0; }).length;
 /** Items for a new workout from a training */
-export const itemsFor = (d: Data, t: Training, gymId?: string): WorkoutItem[] => t.items.map((i) => ({ exerciseId: i.exerciseId, goal: t.free ? [] : t.plan?.on && t.plan.exerciseIds.includes(i.exerciseId) ? [...t.plan.steps[t.plan.step]!] : [...i.goal], machineId: machineOf(d, i, gymId)?.id }));
+export const itemsFor = (d: Data, t: Training, gymId?: string): WorkoutItem[] => t.items.map((i) => ({ exerciseId: i.exerciseId, goal: t.free ? [] : t.plan?.on && t.plan.exerciseIds.includes(i.exerciseId) ? [...t.plan.steps[t.plan.step]!] : [...i.goal], machineId: machineOf(d, i, gymId)?.id, ...(i.group && { group: i.group }) }));
 /** The machine chosen in the training when it is in this gym, or else the one used last here */
 export const machineOf = (d: Data, i: Pick<WorkoutItem, 'exerciseId' | 'machineId'>, gymId?: string) => d.machines.find((m) => m.id == i.machineId && m.exerciseId == i.exerciseId && m.gymId == gymId) ?? machineFor(d, i.exerciseId, gymId);
 /** The machine used last for this exercise in this gym */

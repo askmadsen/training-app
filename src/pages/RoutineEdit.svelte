@@ -3,7 +3,7 @@
   import Pose from '../ui/Pose.svelte';
   import Sortable from '../ui/Sortable.svelte';
   import Stepper from '../ui/Stepper.svelte';
-  import { once } from '../lib/actions';
+  import { once, removePlanned } from '../lib/actions';
   import { go, router } from '../lib/router.svelte';
   import { newId, store } from '../lib/store.svelte';
   import { timer } from '../lib/stretch-timer.svelte';
@@ -14,7 +14,7 @@
   const d = $derived(store.data), s = $derived(store.settings), r = $derived(d.routines.find((x) => x.id == id)), it = $derived(r?.items.find((i) => i.stretchId == item)), save = (c: Partial<Routine>) => store.put('routines', { ...r!, ...c }), edit = (c: Partial<RoutineItem>) => save({ items: r!.items.map((i) => i.stretchId == item ? { ...i, ...c } : i) });
   function away(x: RoutineItem) { const rid = id, at = r!.items.indexOf(x), name = stretchOf(d, x.stretchId).name; void save({ items: r!.items.filter((i) => i.stretchId != x.stretchId) }); store.say(`${name} removed`, () => { const now = store.data.routines.find((y) => y.id == rid); if (now && !now.items.some((i) => i.stretchId == x.stretchId)) void store.put('routines', { ...now, items: now.items.toSpliced(at, 0, x) }); }); }
   const copy = once(async () => { const n: Routine = { ...r!, id: newId(), name: `${r!.name} 2`, order: Math.max(...d.routines.map((x) => x.order)) + 1 }; await store.put('routines', n); go(`routine/${n.id}`, true); store.say(`${n.name} is a copy`); });
-  async function del() { const rid = id, used = d.weekdays.filter((w) => w.stretch == id), moved = d.moves.filter((w) => w.stretch == id), name = r!.name; router.back('stretch'); await store.put('weekdays', used.map((w) => ({ ...w, stretch: undefined }))); await store.put('moves', moved.map((w) => ({ ...w, stretch: undefined }))); await store.remove({ routines: [rid] }, `${name} removed. What you did stays`, () => { void store.put('weekdays', used); void store.put('moves', moved); }); }
+  async function del() { const gone = id, name = r!.name; router.back('stretch'); await removePlanned('routines', gone, `${name} removed. What you did stays`); }
 </script>
 {#if !r || (item && !it)}<Page title="Not here any more" back="stretch"><p></p></Page>
 {:else if it}{const x = $derived(stretchOf(d, it.stretchId))}{const each = $derived(it.hold * it.sets / 60)}{const min = (n: number) => `${Math.round(n * 10) / 10} minute${n == 1 ? '' : 's'}`}

@@ -3,7 +3,7 @@ import { stretchCsv } from '../src/lib/backup';
 import { POSES, turned } from '../src/lib/poses';
 import * as S from '../src/lib/stretching';
 import type { Data, Hold, Side, StretchSession } from '../src/lib/types';
-import { allDone, calendar, dayOf } from '../src/lib/week';
+import { calendar, dayOf } from '../src/lib/week';
 import { ago, at, data, settings, TODAY } from './helpers';
 let n = 0;
 const hold = (d: Data, date: string, stretchId: string, side: Side, time = 60, set = 0, sessionId = 's') => { const h: Hold = { id: `h${++n}`, sessionId, stretchId, side, n: set, time, at: at(date, 20) }; d.holds.push(h); return h; };
@@ -31,8 +31,8 @@ describe('the order', () => {
   it('knows how long it takes', () => { const d = data(); expect(S.length(d, [{ stretchId: 'hip', hold: 60, sets: 2 }, { stretchId: 'toes', hold: 30, sets: 1 }], 10)).toBe(320); expect(S.howLong(d, { stretchId: 'hip', hold: 60, sets: 2 })).toBe('2 × 60 s each side'); });
 });
 describe('in the rest of the app', () => {
-  const base = () => data({ routines: [{ id: 'legs', name: 'Legs', items: [], order: 0 }], weekdays: [{ id: '1', run: 'Easy run', stretch: 'legs', every: 1, from: '2026-12-01' }] });
-  it('is in the week, and ticks itself off', () => { const d = base(); expect(dayOf(d, TODAY).stretch).toEqual({ id: 'legs', name: 'Legs', done: false }); session(d, [], TODAY, true); expect(dayOf(d, TODAY).stretch!.done).toBe(true); expect(allDone(dayOf(d, TODAY))).toBe(false); });
+  const base = () => data({ routines: [{ id: 'legs', name: 'Legs', items: [], order: 0 }], plans: [{ id: 'a', part: 'run', what: 'Easy run', days: [1], every: 1, from: '2026-12-01' }, { id: 'b', part: 'stretch', what: 'legs', days: [1], every: 1, from: '2026-12-01' }] });
+  it('is in the week, and ticks itself off', () => { const d = base(), lines = () => dayOf(d, TODAY, TODAY).lines; expect(lines()).toMatchObject([{ name: 'Easy run' }, { name: 'Legs' }]); expect(lines()[1]!.href).toBeUndefined(); session(d, [], TODAY, true); expect(lines().map((l) => !!l.href)).toEqual([false, true]); });
   it('is in the calendar only when asked', () => { expect(calendar(base(), TODAY, 1, { stretch: '20:00' })).toContain('SUMMARY:Stretching: Legs'); expect(calendar(base(), TODAY, 1, {})).not.toContain('Legs'); });
   it('is in the spreadsheet', () => { const d = data(); session(d, [['hip', 1]], TODAY, true); hold(d, TODAY, 'hip', 'L', 45); expect(stretchCsv(d)).toContain('2026-12-22,Test,Kneeling hip flexor,hip flexors + quads,1,left,45'); });
 });

@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { addDays, monday } from '../src/lib/dates';
+import type { Data, Plan, WeekDay, WeekMove } from '../src/lib/types';
+import * as W from '../src/lib/week';
+import { convert, oldPlan } from '../src/lib/week-old';
+import { at, data, did, TODAY } from './helpers';
+// TODAY is Tuesday 22 December 2026
+let n = 0;
+const id = () => `new${++n}`, P = (o: Partial<Plan>): Plan => ({ id: id(), part: 'lift', what: 'push', from: '2026-12-01', ...(o.date ? {} : { days: [3], every: 1 as const }), ...o });
+const base = (...plans: Plan[]) => data({ trainings: [{ id: 'push', name: 'Push', color: '', items: [], order: 0 }, { id: 'pull', name: 'Pull', color: '', items: [], order: 1 }], routines: [{ id: 'legs', name: 'Legs and hips', items: [], order: 0 }], plans });
+const use = (d: Data, c: W.Change) => { d.plans = [...d.plans.filter((p) => !c.remove.includes(p.id) && !c.put.some((x) => x.id == p.id)), ...c.put]; }, on = (d: Data, date: string) => W.plansOn(d, date).map((p) => p.what), add = (d: Data, x: Partial<W.Draft>, instead = false, own?: Plan, from = TODAY) => use(d, W.plan(d, { part: 'lift', what: 'push', ...(x.date ? {} : { every: 1 as const }), ...x }, { from, instead, own, id }));
+const run = (date: string, o = {}) => ({ id: `r${++n}`, name: '', type: 'running', start: at(date, 7), time: 1500, elapsed: 1500, dist: 5000, laps: [], ...o }), day = (d: Data, date: string) => W.dayOf(d, date, TODAY).lines;
+describe('what is on a day', () => {
+  it('is only on the chosen days', () => { const d = base(P({ part: 'stretch', what: 'legs', days: [0, 2, 4] })); expect([21, 22, 23, 24, 25, 26, 27].map((x) => on(d, `2026-12-${x}`).length)).toEqual([1, 0, 1, 0, 1, 0, 0]); });
+  it('does every other week, also over new year', () => { const d = base(P({ days: [5], every: 2, anchor: '2026-12-14' })); expect(['2026-12-19', '2026-12-26', '2027-01-02', '2027-01-09'].map((x) => on(d, x).length)).toEqual([1, 0, 1, 0]); });
+  it('can have two trainings on one day, but the same one only once', () => { const d = base(P({}), P({ what: 'pull' }), P({ date: '2026-12-24' })); expect(on(d, '2026-12-24')).toEqual(['push', 'pull']); });
+  it('says it in words', () => { expect([{ days: [3, 0] }, { days: [0, 1, 2, 3, 4, 5, 6] }, { days: [0, 1, 2, 3, 4] }, { days: [0, 2, 4] }, { days: [6], every: 2 as const }, { date: '2027-01-07' }].map(W.when)).toEqual(['every Monday and Thursday', 'every day', 'every weekday', 'every Mon, Wed and Fri', 'every other Sunday', expect.stringMatching(/^only Thursday 7 Jan/)]); });
+});
+describe('changing the plan', () => {
+  it('starts today, so days that have been are not missed', () => { const d = base(); add(d, { days: [0, 3] }); expect(on(d, '2026-12-21')).toEqual([]); expect(on(d, '2026-12-24')).toEqual(['push']); expect(on(d, '2026-12-28')).toEqual(['push']); });
+  it('keeps weeks that have been', () => { const d = base(P({})); add(d, { days: [4] }, false, d.plans[0]); expect(['2026-12-17', '2026-12-24', '2026-12-25'].map((x) => on(d, x).length)).toEqual([1, 0, 1]); use(d, W.stop(W.repeating(d, TODAY)[0]!, TODAY)); expect(on(d, '2026-12-25')).toEqual([]); expect(on(d, '2026-12-17')).toEqual(['push']); });
+  it('moves one time only, and leaves what is on the other day', () => { const d = base(P({}), P({ what: 'pull', days: [4] })); use(d, W.move(d.plans[0]!, '2026-12-24', '2026-12-25', id)); expect(on(d, '2026-12-24')).toEqual([]); expect(on(d, '2026-12-25').sort()).toEqual(['pull', 'push']); expect(on(d, '2026-12-31')).toEqual(['push']); });
+  it('moves one and the same thing twice, and skips it', () => { const d = base(P({})); use(d, W.move(d.plans[0]!, '2026-12-24', '2026-12-25', id)); const once = d.plans.find((p) => p.date)!; use(d, W.move(once, '2026-12-25', '2026-12-26', id)); expect(d.plans).toHaveLength(2); expect(on(d, '2026-12-26')).toEqual(['push']); use(d, W.skip(d.plans.find((p) => p.date)!, '2026-12-26')); expect(on(d, '2026-12-26')).toEqual([]); });
+  it('adds days to the same plan', () => { const d = base(); add(d, { days: [0] }); add(d, { days: [3] }); expect(d.plans).toHaveLength(1); expect(d.plans[0]!.days).toEqual([0, 3]); add(d, { days: [3] }); expect(d.plans).toHaveLength(1); });
+  it('puts one instead of another, only on the days they share', () => { const d = base(P({ days: [0, 3] })); add(d, { what: 'pull', days: [3] }, true); expect(on(d, '2026-12-24')).toEqual(['pull']); expect(on(d, '2026-12-28')).toEqual(['push']); expect(on(d, '2026-12-17')).toEqual(['push']); });
+  it('only once, instead: the next week is as before', () => { const d = base(P({})); add(d, { what: 'pull', date: '2026-12-24' }, true); expect(on(d, '2026-12-24')).toEqual(['pull']); expect(on(d, '2026-12-31')).toEqual(['push']); });
+  it('every other week, instead: they take turns', () => { const d = base(P({})); add(d, { what: 'pull', days: [3], every: 2, anchor: '2026-12-21' }, true); expect(['2026-12-24', '2026-12-31', '2027-01-07', '2027-01-14'].map((x) => on(d, x))).toEqual([['pull'], ['push'], ['pull'], ['push']]); });
+  it('goes from once to every week, and back', () => { const d = base(P({ date: '2026-12-24' })); add(d, { days: [3] }, false, d.plans[0]); expect([on(d, '2026-12-24'), on(d, '2026-12-31')]).toEqual([['push'], ['push']]); add(d, { date: '2026-12-26' }, false, d.plans[0]); expect([on(d, '2026-12-24'), on(d, '2026-12-26'), on(d, '2026-12-31')]).toEqual([[], ['push'], []]); });
+  it('takes a removed training out of the coming weeks', () => { const d = base(P({}), P({ date: '2026-12-26' }), P({ date: '2026-12-02' })); use(d, W.without(d, 'lift', 'push', TODAY)); expect(on(d, '2026-12-24')).toEqual([]); expect(on(d, '2026-12-26')).toEqual([]); expect(on(d, '2026-12-17')).toEqual(['push']); });
+});
+describe('ticking off', () => {
+  it('ticks each thing by itself', () => { const d = base(P({ days: [0] }), P({ part: 'run', what: 'Intervals', days: [0] })); did(d, '2026-12-21', 'squat', [[5, 100]], { trainingId: 'push' }); expect(day(d, '2026-12-21')).toMatchObject([{ name: 'Push', info: '1 set' }, { name: 'Intervals', missed: true }]); d.runs = [run('2026-12-21')]; expect(day(d, '2026-12-21').every((l) => l.href)).toBe(true); });
+  it('knows which of two was done', () => { const d = base(P({ days: [0] }), P({ what: 'pull', days: [0] })); did(d, '2026-12-21', 'squat', [[5, 100]], { trainingId: 'pull' }); expect(day(d, '2026-12-21').map((l) => !!l.href)).toEqual([false, true]); });
+  it('counts another training than planned, and shows what was not planned', () => { const d = base(P({ days: [0] })); did(d, '2026-12-21', 'squat', [[5, 100]], { trainingId: 'pull' }); did(d, '2026-12-21', 'squat', [[5, 100]]); expect(day(d, '2026-12-21')).toMatchObject([{ name: 'Push', info: 'Test, 1 set' }, { name: 'Test' }]); expect(day(d, '2026-12-21')[1]!.plan).toBeUndefined(); });
+  it('today and later is never missed', () => { const d = base(P({ days: [1, 3] })); expect(day(d, TODAY)[0]!.missed).toBe(false); expect(day(d, '2026-12-24')[0]!.missed).toBe(false); });
+  it('hides what is switched off, and keeps the plan', () => { const d = base(P({}), P({ part: 'run', what: 'Intervals' }), P({ part: 'stretch', what: 'legs' })), see = (s: { use: 'both' | 'run' | 'lift'; stretch: boolean }) => W.dayOf(d, '2026-12-24', TODAY, s).lines.map((l) => l.part); expect(see({ use: 'lift', stretch: true })).toEqual(['lift', 'stretch']); expect(see({ use: 'run', stretch: false })).toEqual(['run']); expect(see({ use: 'both', stretch: true })).toEqual(['lift', 'run', 'stretch']); });
+});
+describe('the calendar', () => {
+  it('makes a correct file', () => { const d = base(P({}), P({ part: 'run', what: 'Intervals' }), P({ part: 'run', what: 'Long run', days: [5], every: 2, anchor: '2026-12-14' })); d.trainings[0]!.name = 'Pull, heavy; long '.repeat(6); const c = W.calendar(d, TODAY, 4, { lift: '23:30', run: '07:00', now: 0 }), l = c.split('\r\n'); expect(l.every((x) => new TextEncoder().encode(x).length <= 75)).toBe(true); expect(l.filter((x) => x == 'BEGIN:VEVENT')).toHaveLength(10); expect(c).toContain('DTSTART:20261224T233000'); expect(c).toContain('DTEND:20261225T003000'); expect(c).toContain('Pull\\, heavy\\;'); expect(new Set(l.filter((x) => x.startsWith('UID:'))).size).toBe(10); });
+  it('gives two trainings on one day their own time and name', () => { const c = W.calendar(base(P({}), P({ what: 'pull' })), TODAY, 1, { lift: '17:00' }), u = c.split('\r\n').filter((x) => x.startsWith('UID:')); expect(new Set(u).size).toBe(2); expect(c).toContain('T170000'); expect(c).toContain('T180000'); });
+});
+describe('a week saved before', () => {
+  const wd = (i: number, o: Partial<WeekDay>): WeekDay => ({ id: String(i), every: 1, from: '2026-12-01', ...o });
+  it('becomes one plan for the same thing on more days', () => { const p = convert({ weekdays: [0, 1, 2, 3, 4, 5, 6].map((i) => wd(i, { stretch: 'legs', ...(i == 3 ? { lift: 'push' } : {}) })), moves: [] }, TODAY); expect(p).toHaveLength(2); expect(p.find((x) => x.part == 'stretch')!.days).toEqual([0, 1, 2, 3, 4, 5, 6]); });
+  it('gives the same ids every time', () => { const o = { weekdays: [wd(1, { lift: 'push' })], moves: [{ id: '2026-12-29', set: ['lift' as const] }] }; expect(convert(o, TODAY)).toEqual(convert(o, addDays(TODAY, 1))); });
+  it('says the same as before on every coming day, for 400 made-up weeks', () => {
+    let seed = 7; const r = (k: number) => (seed = (seed * 48271) % 2147483647) % k, parts = ['lift', 'run', 'stretch'] as const, what = { lift: ['push', 'pull'], run: ['Easy run', 'Intervals'], stretch: ['legs', 'after'] }, some = (k: typeof parts[number]) => r(2) ? what[k][r(2)] : undefined;
+    for (let t = 0; t < 400; t++) {
+      const weekdays = Array.from({ length: 7 }, (_, i) => wd(i, { lift: some('lift'), run: some('run'), stretch: some('stretch'), every: r(3) ? 1 : 2, from: addDays(TODAY, -r(40)), always: r(4) ? undefined : parts.filter(() => r(2)) })).filter(() => r(5)), moves: WeekMove[] = [...new Set(Array.from({ length: r(6) }, () => r(21)))].map((i) => ({ id: addDays(TODAY, i), lift: some('lift'), run: some('run'), stretch: some('stretch'), set: r(3) ? parts.filter(() => r(2)) : undefined })), d = data({ plans: convert({ weekdays, moves }, TODAY) });
+      for (let i = 0; i < 35; i++) { const date = addDays(TODAY, i), old = oldPlan({ weekdays, moves }, date); expect(Object.fromEntries(W.plansOn(d, date).map((p) => [p.part, p.what])), `${t} ${date} ${monday(date)}`).toEqual(Object.fromEntries(Object.entries(old).filter(([, v]) => v))); expect(W.plansOn(d, date).length).toBe(Object.values(old).filter(Boolean).length); }
+    }
+  });
+});

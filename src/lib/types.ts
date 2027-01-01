@@ -15,15 +15,20 @@ export interface Machine extends Row { exerciseId: string; gymId: string; label:
 
 /** also: other trainings that count together with this one */
 export interface RepPlan { on: boolean; exerciseIds: string[]; steps: number[][]; every: number; count: 'training' | 'all'; also?: string[]; auto: boolean; wait: boolean; step: number; since: number }
-/** machineId: the machine you chose for it. In another gym, the one there is used. */
-export interface TrainingItem { exerciseId: string; goal: number[]; machineId?: string }
+/** machineId: the machine you chose for it. In another gym, the one there is used. group: exercises with the same one are a superset */
+export interface TrainingItem { exerciseId: string; goal: number[]; machineId?: string; group?: string }
 /** free: no fixed exercises or reps. What you do in a workout stays in the training. */
 export interface Training extends Row { free?: boolean; name: string; color: string; items: TrainingItem[]; rest?: number; plan?: RepPlan; order: number }
 
-export interface WorkoutItem { exerciseId: string; goal: number[]; machineId?: string; skipped?: boolean; planned?: number[]; raised?: boolean; justStepped?: boolean }
-export interface Workout extends Row { trainingId?: string; name: string; gymId?: string; start: number; end?: number; note?: string; items: WorkoutItem[] }
-/** weight is as written, in the unit. For letters, 1 is A. For time, reps is seconds. */
-export interface SetRow extends Row { workoutId: string; exerciseId: string; machineId?: string; n: number; reps: number; weight: number; unit: Unit; at: number }
+export interface WorkoutItem { exerciseId: string; goal: number[]; machineId?: string; skipped?: boolean; planned?: number[]; raised?: boolean; justStepped?: boolean; group?: string }
+/** later: written down afterwards, so it was finished from the start */
+export interface Workout extends Row { later?: boolean; trainingId?: string; name: string; gymId?: string; start: number; end?: number; note?: string; items: WorkoutItem[] }
+/** Pause reps, slow reps and the like. Never compared with normal sets, because the seconds differ from time to time */
+export type Tag = 'pause' | 'slow' | 'other';
+/** The rest of a set, after the weight was changed without a rest */
+export interface Drop { reps: number; weight: number }
+/** weight is as written, in the unit. For letters, 1 is A. For time, reps is seconds. reps and weight are the first part of a drop set. */
+export interface SetRow extends Row { drops?: Drop[]; tag?: Tag; note?: string; workoutId: string; exerciseId: string; machineId?: string; n: number; reps: number; weight: number; unit: Unit; at: number }
 
 export interface Entry extends Row { date: string; value: number; at: number; numberId?: string; source?: 'garmin' }
 export interface OwnNumber extends Row { name: string; unit: string; goal?: number; inThen: boolean }
@@ -48,7 +53,12 @@ export interface StretchSession extends Row { routineId?: string; name: string; 
 /** One time a stretch was held. time: the seconds really held. n: which set. */
 export interface Hold extends Row { sessionId: string; stretchId: string; side: Side; n: number; time: number; at: number }
 
-/** always: the parts chosen for every day, which also count in the weeks an every-other-week day is off */
+export type Part = 'lift' | 'run' | 'stretch';
+/** One thing in my week. what: the id of the training or the routine, or the kind of run.
+ * Once: date. Repeated: days (Monday is 0) from a day on, every week or every other (anchor: a Monday of a week it is on), until its last day.
+ * not: single days it was taken away from. A change starts today: the old row ends yesterday, so weeks that have been stay as they were. */
+export interface Plan extends Row { part: Part; what: string; from: string; date?: string; days?: number[]; every?: 1 | 2; anchor?: string; until?: string; not?: string[] }
+/** Before plans. Only read to turn them into plans. always: the parts chosen for every day, which also count in the weeks an every-other-week day is off */
 export interface WeekDay extends Row { lift?: string; run?: RunKind; stretch?: string; every: 1 | 2; from: string; always?: ('lift' | 'run' | 'stretch')[] }
 /** One changed day. set: the parts that differ from the weekly plan, the rest follows it. Without set (older rows) the training and the run are fixed, and so is stretching if there is any */
 export interface WeekMove extends Row { lift?: string; run?: RunKind; stretch?: string; set?: ('lift' | 'run' | 'stretch')[] }
@@ -66,8 +76,8 @@ export interface SettingRow extends Row { value: unknown }
 
 export interface Data {
   exercises: Exercise[]; gyms: Gym[]; machines: Machine[]; trainings: Training[]; workouts: Workout[]; sets: SetRow[]; weights: Entry[]; numbers: OwnNumber[]; entries: Entry[];
-  runs: Run[]; shoes: Shoe[]; days: Day[]; weekdays: WeekDay[]; moves: WeekMove[]; stretches: Stretch[]; routines: Routine[]; sessions: StretchSession[]; holds: Hold[]; settings: SettingRow[];
+  runs: Run[]; shoes: Shoe[]; days: Day[]; weekdays: WeekDay[]; moves: WeekMove[]; plans: Plan[]; stretches: Stretch[]; routines: Routine[]; sessions: StretchSession[]; holds: Hold[]; settings: SettingRow[];
 }
 export type TableName = keyof Data;
-export const TABLES: TableName[] = ['exercises', 'gyms', 'machines', 'trainings', 'workouts', 'sets', 'weights', 'numbers', 'entries', 'runs', 'shoes', 'days', 'weekdays', 'moves', 'settings', 'stretches', 'routines', 'sessions', 'holds'];
+export const TABLES: TableName[] = ['exercises', 'gyms', 'machines', 'trainings', 'workouts', 'sets', 'weights', 'numbers', 'entries', 'runs', 'shoes', 'days', 'weekdays', 'moves', 'plans', 'settings', 'stretches', 'routines', 'sessions', 'holds'];
 export const emptyData = (): Data => Object.fromEntries(TABLES.map((t) => [t, []])) as unknown as Data;

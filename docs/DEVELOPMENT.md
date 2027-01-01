@@ -12,7 +12,7 @@ Needs Node.js 22 or newer. The browser tests and the pictures also need Google C
 |---|---|
 | `npm run dev` | Starts the app while you change it |
 | `npm run build`, `npm run preview` | Builds it into `dist/`, and shows the built version |
-| `npm test` | The rules: 132 tests, about a second |
+| `npm test` | The rules: 192 tests, about a second |
 | `npm run check` | Types |
 | `npm run e2e` | Uses the built app like a person, in Chrome. Run `npm run build` first |
 | `npm run look` | Opens every page in three sizes, and finds errors, text that sticks out and small buttons. Build first |

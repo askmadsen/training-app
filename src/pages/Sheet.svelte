@@ -4,7 +4,7 @@
   import { editItem } from '../lib/actions';
   import { muscleName, uses } from '../lib/body';
   import { short, ymd } from '../lib/dates';
-  import { active, best, exercise, fmtSet, fmtSets, lastTime, machineName, moreWeight, perMachine, setsOf } from '../lib/lifting';
+  import { active, best, exercise, fmtSet, fmtSets, lastTime, machineName, moreWeight, perMachine, setsOf, supersetName } from '../lib/lifting';
   import { go, router } from '../lib/router.svelte';
   import { store } from '../lib/store.svelte';
   let { i, wid }: { i: number; wid?: string } = $props();
@@ -18,6 +18,7 @@
   <a class="card row" href="#/progress/{e.id}{it.machineId ? `?m=${it.machineId}` : ''}"><span class="grow"><b>Best set</b><br><span class="soft sm">{b ? short(ymd(b.set.at)) : 'Nothing yet'}{perMachine(e) && it.machineId ? `, ${machineName(d.machines.find((m) => m.id == it!.machineId), d)}` : ''}</span></span><b>{b ? fmtSet(b.set, e) : '–'}</b><span class="soft">›</span></a>
   <a class="card row" href="#/ex/{e.id}"><span class="grow"><b>{e.main.map(muscleName).join(', ') || 'No muscles chosen'}</b>{#if e.help.length}<br><span class="soft sm">Helps: {e.help.join(', ')}</span>{/if}</span><span class="soft">Edit ›</span></a>
   {#if more}<a class="card row" href="#/why/{e.id}?i={i}{wid ? `&w=${wid}` : ''}"><span class="grow"><b>More weight?</b><br><span class="soft sm">{more.ready ? 'Ready' : 'Not yet. See what is missing'}</span></span><span class="soft">›</span></a>{/if}
+  {#if w.items.length > 1}<a class="card row" href="#/superset/w/{w.id}?x={e.id}"><span class="grow"><b>{supersetName(w.items, i) || 'Superset'}</b><br><span class="soft sm">{supersetName(w.items, i) ? 'See or change it' : 'Do it in turn with another exercise'}</span></span><span class="soft">›</span></a>{/if}
   <label><span class="lab">Note</span><textarea class="fld" rows={Math.min(14, Math.max(2, (e.note ?? '').split('\n').length + 2))} placeholder="For example the height of the rack" value={e.note ?? ''} onchange={(ev) => { const own = d.exercises.find((x) => x.id == e.id) ?? e; void store.put('exercises', { ...own, note: ev.currentTarget.value.trim() || undefined }); }}></textarea></label>
   {#if !wid}<div class="row"><button class="btn s grow" onclick={() => go(`swap/${i}`)}>Swap exercise</button>{#if it.skipped}<button class="btn s grow" onclick={() => { void editItem(w!, i, { skipped: false }); router.back('workout'); }}>Do it after all</button>{:else if !sets.length}<button class="btn s grow" onclick={async () => { await editItem(w!, i, { skipped: true }); go('workout', true); }}>Skip today</button>{/if}</div>{#if !sets.length}<button class="btn s" onclick={out}>Take it out of this workout</button>{/if}{/if}
 </Page>{/if}

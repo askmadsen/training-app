@@ -188,7 +188,7 @@ Two short pages, and you are done in under a minute. Everything can be changed l
 <td width="280" valign="top"><img src="docs/images/your-figure.png" width="260" alt="Setting up the figure"></td>
 <td valign="top">
 <p>Choose one of <b>two athletic figures</b>, and the hair. That is all, and you can skip it.</p>
-<p>Everyone gets the same neutral grey, because the muscle colours are the important part. The figure follows your <b>height</b>, but <b>never your weight</b>.</p>
+<p>Everyone gets the same neutral grey and no face, because the muscle colours are the important part. The figure follows your <b>height</b>, but <b>never your weight</b>.</p>
 <p>It wears the shoes you ran in last.</p>
 </td>
 </tr>
@@ -215,22 +215,34 @@ What you plan to do on which day, for this week and the coming ones.
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="docs/images/my-week.png" width="260" alt="The week with lifting and running"></td>
-<td align="center" width="50%"><img src="docs/images/my-week-day.png" width="260" alt="Setting up Thursdays"></td>
+<td align="center" width="50%"><img src="docs/images/my-week.png" width="260" alt="The week with lifting, running and stretching"></td>
+<td align="center" width="50%"><img src="docs/images/my-week-day.png" width="260" alt="Planning stretching on Mondays, Wednesdays and Fridays"></td>
 </tr>
 <tr>
-<td valign="top"><b>4.1 The week</b><br>Orange is lifting, blue is running, pink is stretching. <b>Start</b> opens the training. Swipe or use the arrows to change week.</td>
-<td valign="top"><b>4.2 Set up a day</b><br>Choose a training, a kind of run, a stretching routine, or more than one, <b>every day</b>, every week, every other week or once. Choose how often first, at the top. <b>Once</b> only changes what you choose: the rest of that day, such as stretching every day, stays.</td>
+<td valign="top"><b>4.1 The week</b><br>Orange is lifting, blue is running, pink is stretching. <b>Start</b> opens today's training. Swipe or use the arrows to change week.</td>
+<td valign="top"><b>4.2 Plan something</b><br>Tap <b>+</b> on a day. Choose what to do, and <b>tap all the days you do it</b>. It can be every week, every other week or only once. <b>Every day</b> chooses all seven, and you can tap away the ones you do not want.</td>
+</tr>
+</table>
+
+If there is another training on the same day, you choose: do it **instead**, or do both.
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="docs/images/my-week-move.png" width="260" alt="Moving Thursday's training to another day"></td>
+<td align="center" width="50%"><img src="docs/images/my-week-plan.png" width="260" alt="Everything that repeats, in one list"></td>
+</tr>
+<tr>
+<td valign="top"><b>4.3 Move or skip one</b><br>Tap it in the week and choose another day, or <b>Skip it this time</b>. You can also hold it and drag it. Only that one changes, and <b>Undo</b> puts it back.</td>
+<td valign="top"><b>4.4 My plan</b><br>Everything that repeats, in one list. Tap one to change its days or take it out. A change counts from today: weeks that have been stay as they were.</td>
 </tr>
 </table>
 
 <table>
 <tr>
-<td width="280" valign="top"><img src="docs/images/my-week-done.png" width="260" alt="One day ticked off, one skipped, and one where only the lifting is done"></td>
+<td width="280" valign="top"><img src="docs/images/my-week-done.png" width="260" alt="What is done has a tick, and what was not done is pale"></td>
 <td valign="top">
-<p><b>4.3 Move a day</b><br>Hold it and drag it to another day. Only that week changes.</p>
-<p><b>4.4 It ticks itself off</b><br>When you finish a workout, or a run comes in from Garmin. A day with more than one needs them all.</p>
-<p><b>4.5 No pressure</b><br>A skipped day turns pale. No reminders, and nothing turns red.</p>
+<p><b>4.5 It ticks itself off</b><br>When you finish a workout or stretching, or a run comes in from Garmin. Each thing has its own tick, and what you did without planning it is shown too. Tap one that is done to see it.</p>
+<p><b>No pressure</b><br>What was not done turns pale. No reminders, and nothing turns red. Did you forget to write a workout down? Tap it, and choose <b>I did it, write it down</b>.</p>
 </td>
 </tr>
 </table>
@@ -292,6 +304,21 @@ What you plan to do on which day, for this week and the coming ones.
 
 **How sets are written:** always reps × weight, one set after the other: `12 × 22, 10 × 26, 8 × 28 kg`. It is the same in the whole app.
 
+**More than an ordinary set**
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="docs/images/drop-set.png" width="240" alt="A set where the weight was dropped"></td>
+<td align="center" width="33%"><img src="docs/images/slow-set.png" width="240" alt="A slow set with a note"></td>
+<td align="center" width="33%"><img src="docs/images/superset.png" width="240" alt="Making a superset"></td>
+</tr>
+<tr>
+<td valign="top"><b>Drop set</b><br>Less weight in the middle of a set? Write the reps you did first, and tap <b>+ Drop</b>. It is still one set: <code>2 × 24 → 4 × 18 kg</code>. The first weight can be a record, and all reps count in the kilos.</td>
+<td valign="top"><b>Pause, Slow or Other</b><br>For pause reps, slow lowering and the like, with your own note. Such a set <b>is never a record</b> and is not in the graphs, because the seconds differ from time to time. You see it beside the last set of the same kind.</td>
+<td valign="top"><b>Superset</b><br>Under <b>Supersets</b> in a workout or a training, choose the exercises you do in turn. The app changes between them, and the rest comes after the round.</td>
+</tr>
+</table>
+
 ### 5.3 The workout and the rest
 
 <table>
@@ -316,7 +343,20 @@ What you plan to do on which day, for this week and the coming ones.
 </tr>
 <tr>
 <td valign="top"><b>Your own times</b><br>Set the normal rest, and another for one exercise or training.</td>
-<td valign="top"><b>Turned off</b><br>The button says <b>Save set</b> and goes straight to the next one. Good if you log everything afterwards.</td>
+<td valign="top"><b>Turned off</b><br>The button says <b>Save set</b> and goes straight to the next one. Good if you never want a timer.</td>
+</tr>
+</table>
+
+**Write it all down afterwards**
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="docs/images/write-down-when.png" width="260" alt="When was the workout, and what did you train"></td>
+<td align="center" width="50%"><img src="docs/images/write-down.png" width="260" alt="Writing down a whole workout"></td>
+</tr>
+<tr>
+<td valign="top"><b>When was it?</b><br>Under <b>Lift</b>, tap <b>Write down a workout you have done</b>. Choose the day and the time, and what you trained.</td>
+<td valign="top"><b>All sets at once</b><br>Write <i>5 sets, 6 reps, 80 kilos</i> and tap <b>Fill in</b>, or <b>Same again</b>. Then tap only the sets that were different. There is no rest timer.</td>
 </tr>
 </table>
 
@@ -688,9 +728,11 @@ Just one stretch, while the coffee is brewing? Tap **One stretch**.
 <ol>
 <li><b>Get ready:</b> 10 seconds to get into position, with the drawing and a short text. Need more? <b>+10 s</b>. Ready before? <b>Start now</b>.</li>
 <li><b>Hold the left side:</b> the timer runs, and the ring gets shorter.</li>
-<li><b>Change side:</b> a sound, the drawing turns around, and you get 10 seconds again.</li>
+<li><b>Change side:</b> a sound of its own, the drawing turns around, and you get 10 seconds again.</li>
 <li><b>Hold the right side.</b> Then the next set, if there is one.</li>
 </ol>
+<p><b>Want more of one?</b> Tap <b>+1 set</b> while you hold it, just after, or in the list. Your routine stays as it is.</p>
+<p><b>You can hear what to do:</b> 3, 2, 1 before every change, then rising tones to start, one long low tone when a stretch is done, and high and low in turn to change side.</p>
 <p>With <b>Go on by itself</b>, the next stretch follows without touching the phone. Do them in any order, and skip what you like.</p>
 <p>Only the time you really held counts. <b>Skip</b> halfway, and the half is kept. Close the app in the middle, and you can go on later.</p>
 </td>

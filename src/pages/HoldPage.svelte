@@ -25,10 +25,12 @@
     <div class="c"><span class="soft" style="font-size:20px">{t.change ? 'Change to the right side' : 'Get ready'}</span><div class="num acc" role="timer" style="font-size:112px;line-height:1">{left}</div></div>
     {#if x.how && !t.change}<p class="c">{x.how}</p>{/if}
     <div class="row" style="justify-content:center;gap:24px">{#if t.left != null}<button class="link" onclick={() => timer.pause()}>Go on</button>{:else}<button class="link" onclick={() => timer.pause()}>Pause</button>{/if}<button class="link" onclick={() => timer.skip()}>Skip</button><button class="link" onclick={list}>The list</button></div>
+    {#if t.from != null && s?.items[t.from]}{const was = $derived(t.from)}<button class="btn s" onclick={() => timer.again(was)}>One more set of {stretchOf(d, s.items[was]!.stretchId).name}</button>{/if}
   {:else}
     <div class="dial"><svg viewBox="0 0 286 286" aria-hidden="true"><circle cx="143" cy="143" r="128" fill="none" stroke="var(--line)" stroke-width="13" /><circle cx="143" cy="143" r="128" fill="none" stroke="var(--str)" stroke-width="13" stroke-linecap="round" stroke-dasharray="{C * Math.min(1, timer.left(now) / t.total)} {C}" transform="rotate(-90 143 143)" /></svg><div><Pose s={x} w={172} flip={turned(x, t.side)} /><b class="num" role="timer">{hms(left)}</b></div></div>
     <p class="c" style="font-size:20px"><b>{t.left != null ? 'Paused' : 'Hold'}</b></p>
     {#if then}<div class="card"><span class="soft">Then</span><h2 style="margin-top:2px">{then}</h2></div>{/if}
+    <button class="btn s" onclick={() => timer.more1(t!.i)}>+1 set of this one</button>
     <button class="link c" onclick={list}>The list</button>
   {/if}
 </Page>{/if}

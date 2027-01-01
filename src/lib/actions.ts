@@ -1,10 +1,11 @@
 /** What the buttons do with workouts, exercises and trainings. */
 import { newId, store } from './store.svelte';
 import { go } from './router.svelte';
-import { active, exercise, itemsFor, machineFor, moreWeight, planState, planWeights, setsOf } from './lifting';
+import { active, afterSet, exercise, itemsFor, prefill, repsOf, machineFor, moreWeight, planState, planWeights, setsOf } from './lifting';
 import { alike, slug } from './exercises';
+import { without, type Change } from './week';
 import { startPage } from './defaults';
-import type { Exercise, Machine, SetRow, Settings, Training, Unit, Workout, WorkoutItem } from './types.all';
+import type { Drop, Exercise, Machine, SetRow, Settings, Tag, Training, Unit, Workout, WorkoutItem } from './types.all';
 
 /** What the app is used for. The front pages follow, unless the user made their own. */
 export async function useFor(v: Settings['use']) { const s = store.settings, was = s.use, same = (a: unknown, b: unknown) => JSON.stringify(a) == JSON.stringify(b); for (const [k, pc] of [['phone', false], ['pc', true]] as const) if (same(s[k], startPage(was, pc))) await store.set(k, startPage(v, pc)); await store.set('use', v); }
@@ -14,7 +15,7 @@ export function once<A extends unknown[]>(f: (...a: A) => Promise<unknown>) { le
 const uniq = <T extends { exerciseId: string }>(l: T[]) => { const seen = new Set<string>(); return l.filter((x) => !seen.has(x.exerciseId) && !!seen.add(x.exerciseId)); };
 /** Another exercise instead of number i. Returns where it is. One that is already in the workout is not put in twice. */
 export async function swapIn(w: Workout, i: number, id: string, always: boolean, machineId?: string): Promise<number> {
-  const d = store.data, old = w.items[i]!, there = w.items.findIndex((x) => x.exerciseId == id), started = setsOf(d, w.id, old.exerciseId).length > 0, nu: WorkoutItem = { exerciseId: id, goal: old.goal, machineId: machineId ?? machineFor(d, id, w.gymId ?? gymNow())?.id };
+  const d = store.data, old = w.items[i]!, there = w.items.findIndex((x) => x.exerciseId == id), started = setsOf(d, w.id, old.exerciseId).length > 0, nu: WorkoutItem = { exerciseId: id, goal: old.goal, machineId: machineId ?? machineFor(d, id, w.gymId ?? gymNow())?.id, ...(!started && old.group && { group: old.group }) };
   const items = there == i ? w.items : there >= 0 ? started ? w.items : w.items.filter((_, k) => k != i) : started ? w.items.toSpliced(i + 1, 0, nu) : w.items.with(i, nu), t = d.trainings.find((x) => x.id == w.trainingId), sw = (x: string) => x == old.exerciseId ? id : x;
   await store.put('workouts', { ...w, items }); if (always && t) await store.put('trainings', { ...t, items: uniq(t.items.map((x) => x.exerciseId == old.exerciseId ? { ...x, exerciseId: id, machineId } : x)), plan: t.plan && { ...t.plan, exerciseIds: [...new Set(t.plan.exerciseIds.map(sw))] } });
   return items.findIndex((x) => x.exerciseId == id);
@@ -23,9 +24,12 @@ export async function swapIn(w: Workout, i: number, id: string, always: boolean,
 export async function finish(w: Workout): Promise<boolean> {
   const sets = setsOf(store.data, w.id); store.stopRest(); if (!sets.length) { await store.remove({ workouts: [w.id] }); return false; }
   const last = Math.max(...sets.map((s) => s.at)); await store.put('workouts', { ...w, end: Date.now() - last > 2 * 36e5 ? last : Date.now() });
-  const t = store.data.trainings.find((x) => x.id == w.trainingId), fresh = t?.free ? w.items.filter((i) => !t.items.some((x) => x.exerciseId == i.exerciseId) && sets.some((s) => s.exerciseId == i.exerciseId)) : [];
-  if (t && fresh.length) await store.put('trainings', { ...t, items: [...t.items, ...fresh.map((i) => ({ exerciseId: i.exerciseId, machineId: i.machineId, goal: sets.filter((s) => s.exerciseId == i.exerciseId).map((s) => s.reps) }))] });
-  return true;
+  await grow(w); return true;
+}
+/** A training without fixed exercises keeps the new ones */
+async function grow(w: Workout) {
+  const sets = setsOf(store.data, w.id), t = store.data.trainings.find((x) => x.id == w.trainingId), fresh = t?.free ? w.items.filter((i) => !t.items.some((x) => x.exerciseId == i.exerciseId) && sets.some((s) => s.exerciseId == i.exerciseId)) : [];
+  if (t && fresh.length) await store.put('trainings', { ...t, items: [...t.items, ...fresh.map((i) => ({ exerciseId: i.exerciseId, machineId: i.machineId, goal: sets.filter((s) => s.exerciseId == i.exerciseId).map(repsOf), ...(i.group && { group: i.group }) }))] });
 }
 async function begin(name: string, items: WorkoutItem[], trainingId?: string): Promise<Workout> {
   const old = active(store.data); if (old && await finish(old)) store.say(`${old.name} was finished`);
@@ -48,18 +52,49 @@ export async function startStep(t: Training, replace = false) {
   toFirst(await begin(t.name, items, t.id), replace);
 }
 /** The same workout again */
-export async function again(w: Workout) { const t = store.data.trainings.find((x) => x.id == w.trainingId); if (t) return startTraining(t); toFirst(await begin(w.name, w.items.filter((i) => !i.skipped).map(({ exerciseId, goal, machineId }) => ({ exerciseId, goal, machineId: store.data.machines.some((m) => m.id == machineId && m.gymId == gymNow()) ? machineId : machineFor(store.data, exerciseId, gymNow())?.id })))); }
+export async function again(w: Workout) { const t = store.data.trainings.find((x) => x.id == w.trainingId); if (t) return startTraining(t); toFirst(await begin(w.name, w.items.filter((i) => !i.skipped).map(({ exerciseId, goal, machineId, group }) => ({ exerciseId, goal, ...(group && { group }), machineId: store.data.machines.some((m) => m.id == machineId && m.gymId == gymNow()) ? machineId : machineFor(store.data, exerciseId, gymNow())?.id })))); }
 
 export const editItem = (w: Workout, i: number, change: Partial<WorkoutItem>) => store.put('workouts', { ...w, items: w.items.map((x, k) => k == i ? { ...x, ...change } : x) });
-export async function saveSet(w: Workout, item: WorkoutItem, v: { reps: number; weight: number; unit: Unit }, old?: SetRow) {
+export interface Written { reps: number; weight: number; unit: Unit; drops?: Drop[]; tag?: Tag; note?: string }
+/** When a set was done. Written down afterwards, they follow each other from the start */
+const timeOf = (w: Workout) => !w.end ? Date.now() : w.later ? Math.min(w.end, Math.max(w.start, ...setsOf(store.data, w.id).map((s) => s.at)) + 1000) : w.end;
+export async function saveSet(w: Workout, item: WorkoutItem, v: Written, old?: SetRow) {
   if (old) return store.put('sets', { ...old, ...v, machineId: old.machineId ?? item.machineId });
-  const today = setsOf(store.data, w.id, item.exerciseId); await store.put('sets', { id: newId(), workoutId: w.id, exerciseId: item.exerciseId, machineId: item.machineId, n: (today.at(-1)?.n ?? -1) + 1, at: w.end ? w.end : Date.now(), ...v });
+  const today = setsOf(store.data, w.id, item.exerciseId); await store.put('sets', { id: newId(), workoutId: w.id, exerciseId: item.exerciseId, machineId: item.machineId, n: (today.at(-1)?.n ?? -1) + 1, at: timeOf(w), ...v });
 }
-/** What comes after a set: the same exercise until its goal is reached, then the next one that is not done */
-export function nextUp(w: Workout, i: number): number | undefined {
-  const left = (k: number) => { const it = w.items[k]!, n = setsOf(store.data, w.id, it.exerciseId).length; return !it.skipped && (it.goal.length ? n < it.goal.length : n == 0); };
-  if (!w.items[i]!.goal.length || left(i)) return i; for (let k = 1; k <= w.items.length; k++) { const j = (i + k) % w.items.length; if (left(j)) return j; } return undefined;
+/** What comes after exercise i, and if there is a rest first. more: sets that are not saved yet */
+export const nextUp = (w: Workout, i: number, more = 0) => afterSet(w.items, w.items.map((x, k) => setsOf(store.data, w.id, x.exerciseId).length + (k == i ? more : 0)), i);
+
+// ---------- My week ----------
+/** Saves a change of the plan. Undo puts every row back as it was. */
+export async function applyPlan(c: Change, text: string) {
+  const ids = new Set([...c.put.map((p) => p.id), ...c.remove]), before = store.data.plans.filter((p) => ids.has(p.id)), fresh = c.put.map((p) => p.id).filter((id) => !before.some((p) => p.id == id));
+  await store.put('plans', c.put); if (c.remove.length) await store.remove({ plans: c.remove });
+  store.say(text, () => { void (async () => { if (fresh.length) await store.remove({ plans: fresh }); await store.put('plans', before); })(); });
 }
+/** Removes a training or a routine, and takes it out of the coming weeks */
+export async function removePlanned(table: 'trainings' | 'routines', id: string, text: string) {
+  const c = without(store.data, table == 'trainings' ? 'lift' : 'stretch', id, store.today), before = store.data.plans.filter((p) => c.put.some((x) => x.id == p.id));
+  await store.put('plans', c.put); await store.remove({ [table]: [id], plans: c.remove }, text, () => void store.put('plans', before));
+}
+
+// ---------- Written down afterwards ----------
+/** A workout that is already over. It never touches one that is going on. */
+export async function beginLater(t: Training | undefined, start: number, minutes: number): Promise<Workout> {
+  const end = Math.min(Date.now(), start + minutes * 60000), w: Workout = { id: newId(), name: t?.name ?? 'Workout', trainingId: t?.id, gymId: gymNow(), start: Math.min(start, end - 60000), end, later: true, items: t ? itemsFor(store.data, t, gymNow()) : [] };
+  await store.put('workouts', w); void navigator.storage?.persist?.(); return w;
+}
+/** Several sets at once. Each can be corrected afterwards. */
+export async function fillSets(w: Workout, item: WorkoutItem, list: Written[]) {
+  const today = setsOf(store.data, w.id, item.exerciseId), n = (today.at(-1)?.n ?? -1) + 1, at = timeOf(w), rows = list.map((v, k): SetRow => ({ id: newId(), workoutId: w.id, exerciseId: item.exerciseId, machineId: item.machineId, n: n + k, at: Math.min(w.end ?? Infinity, at + k * 1000), ...v }));
+  await store.put('sets', rows);
+}
+/** Every set as last time, with the goal as the number of sets when there is one */
+export const likeLast = (w: Workout, item: WorkoutItem, sets: number): Written[] => Array.from({ length: sets }, (_, n) => { const { reps, weight, unit, drops } = prefill(store.data, w, item, n); return { reps, weight, unit, ...(drops && { drops }) }; });
+/** Ready. Returns false when nothing was written, and then nothing is kept */
+export async function finishLater(w: Workout) { if (!setsOf(store.data, w.id).length) { await store.remove({ workouts: [w.id] }); return false; } await grow(w); return true; }
+/** The ones that were opened, but never filled in */
+export async function dropEmpty() { const ids = store.data.workouts.filter((w) => w.later && !setsOf(store.data, w.id).length).map((w) => w.id); if (ids.length) await store.remove({ workouts: ids }); }
 export const doneWith = (w: Workout, it: WorkoutItem) => { const n = setsOf(store.data, w.id, it.exerciseId).length; return it.goal.length ? n >= it.goal.length : n > 0; };
 
 /** A machine for this exercise in this gym. Made the first time it is used. */

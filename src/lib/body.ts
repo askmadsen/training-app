@@ -13,12 +13,19 @@ export const muscleName = (m: Muscle) => m[0]!.toUpperCase() + m.slice(1);
 const entries = (p: Parts) => Object.entries(p) as [Muscle, string][];
 
 export interface Look { colors?: Colors; female?: boolean; hair?: 'short' | 'long' | 'none'; hairColor?: string; shoe?: string; which?: 'front' | 'back' | 'both'; height?: number }
-/** Bodies are drawn 178 cm tall. Taller people get longer legs and arms. */
-const stretch = (cm = 178) => Math.max(.88, Math.min(1.1, 1 + (cm - 178) / 178 * .8));
+/** Bodies are drawn 178 cm tall, as a lean runner with long legs. Taller people get longer legs and arms. */
+const stretch = (cm = 178) => 1.06 * Math.max(.88, Math.min(1.1, 1 + (cm - 178) / 178 * .8));
+/** The head has no face, on purpose: small eyes and a mouth on a grey head looked creepy. Drawn round 0,0, and put on the neck by HEAD. */
+const HEAD = 'translate(50 14) scale(.68)', TOP = 6, SKULL = ['M-17-4C-17-23 17-23 17-4C17 6 14 13 9 18 5 22-5 22-9 18-14 13-17 6-17-4Z', 'M-16-4C-16-23 16-23 16-4C16 6 12 13 7 18 3 22-3 22-7 18-12 13-16 6-16-4Z'];
+const SHORT = 'M-18.5 1C-22-20-13-27 0-27S22-20 18.5 1L16.5-3C16-9 13-12 10-14 2-9-8-10-12-14-15-11-16-8-16.5-3Z', PARTED = 'M-18.5 4C-22-20-13-27 0-27S22-20 18.5 4C18-5 13-12 4-17-2-10-12-6-16.5-3Z', LONG = 'M-18-6C-20-30 20-30 18-6 19 8 23 18 21 31 12 35-12 35-21 31-23 18-19 8-18-6Z', NAPE = 'M-18.5-2C-21-27 21-27 18.5-2 18 9 13 16 9 18 4 20-4 20-9 18-13 16-18 9-18.5-2Z';
+function head(female: boolean, hair: Look['hair'], color: string, back: boolean): string {
+  const p = (d: string, fill = color) => `<path d="${d}" fill="${fill}"/>`, ear = female ? 16 : 17, skull = `<g fill="#4b5561"><ellipse cx="${-ear}" cy="2" rx="3" ry="4.6"/><ellipse cx="${ear}" cy="2" rx="3" ry="4.6"/><path d="${SKULL[+female]}"/></g>`;
+  const inside = hair == 'none' ? skull : back ? skull + p(hair == 'long' ? LONG : NAPE) : hair == 'long' ? p(LONG) + skull + p(PARTED) : skull + p(SHORT); return `<g transform="${HEAD}">${inside}</g>`;
+}
 export function figure(o: Look = {}): string {
   const { colors = {}, female, hair = 'short', hairColor = '#5a4636', which = 'front', shoe = 'var(--acc)' } = o, tall = stretch(o.height), g = (y: number, m: number, s: number) => Math.exp(-(((y - m) / s) ** 2));
-  const [sh, wa, hi, li] = [6, -1, 1, 1.2].map((v, i) => v + (female ? [-4, -3, 4, -.5][i]! : 0)) as [number, number, number, number]; // shoulders, waist, hips, limbs
-  const wide = (x: number, y: number) => x + (sh * g(y, 52, y > 52 ? 34 : 14) + wa * g(y, 87, 21) + hi * g(y, 112, 16) + (y > 45 && y < 196 ? li : 0)) * Math.min(1, (x - 50) / 18), down = (y: number) => y <= 24 ? y : 24 + (y - 24) * tall;
+  const [sh, wa, hi, li] = [2, -2, -.5, 0].map((v, i) => v + (female ? [-4, -3, 4, -.5][i]! : 0)) as [number, number, number, number]; // shoulders, waist, hips, limbs
+  const wide = (x: number, y: number) => 50 + (x - 50 + (sh * g(y, 52, y > 52 ? 34 : 14) + wa * g(y, 87, 21) + hi * g(y, 112, 16) + (y > 45 && y < 196 ? li : 0)) * Math.min(1, (x - 50) / 18)) * (y < 36 ? 1 : .96), down = (y: number) => y <= 24 ? y : 24 + (y - 24) * tall;
   const morph = (d: string) => { // makes every point absolute, then moves it
     const t = d.match(/[a-zA-Z]|-?\d*\.?\d+/g)!; let i = 0, c = '', x = 0, y = 0, sx = 0, sy = 0, out = ''; const put = (px: number, py: number) => `${wide(px, py).toFixed(2)} ${down(py).toFixed(2)} `, num = () => +t[i++]!;
     while (i < t.length) {
@@ -31,11 +38,9 @@ export function figure(o: Look = {}): string {
   };
   const person = (parts: Parts, back: boolean) => {
     const half = `<path d="${morph(BODY)}" fill="var(--body)"/>${entries(parts).map(([m, d]) => `<path data-m="${m}" d="${morph(d)}" fill="${colors[m] ?? 'var(--muscle)'}" ${colors[m] ? '' : 'opacity=".5"'}/>`).join('')}<g transform="translate(0 ${((tall - 1) * 180).toFixed(2)})"><path d="M56 198.500L66 198.500 72 206Q73 209 72 210H56z" fill="${shoe}"/><path d="M55.5 209.500H72.5Q73 213 69 213H57Q55.5 213 55.5 209.500z" fill="var(--ink)" opacity=".85"/></g>`, both = `${half}<g transform="matrix(-1 0 0 1 100 0)">${half}</g>`;
-    const face = '<g fill="var(--ink)" opacity=".75"><circle cx="46.7" cy="15" r=".95"/><circle cx="53.3" cy="15" r=".95"/></g><path d="M47.3 20Q50 21.8 52.7 20" fill="none" stroke="var(--ink)" stroke-width=".9" stroke-linecap="round" opacity=".75"/>', long = `<path d="M40.500 14C38 0 62 0 59.500 14 60 24 62 32 61 38Q50 42 39 38C38 32 40 24 40.500 14z" fill="${hairColor}"/>`, skull = '<ellipse cx="50" cy="15" rx="8.5" ry="11" fill="var(--body)"/>';
-    const behind = `<path d="M41.3 17C39.5 5 45 2.5 50 2.500S60.5 5 58.7 17C58 22 55 24 50 24S42 22 41.3 17z" fill="${hairColor}"/>`, fringe = `<path d="M41 15C39 4 45 2 50.5 2S61 4 59 15C58.5 11 57 9 55 8 51 9.5 46 9.5 43.5 8.500 42 10 41.5 12 41 15z" fill="${hairColor}"/>`;
-    if (back) return both + skull + (hair == 'none' ? '' : hair == 'long' ? long : behind); return (hair == 'long' ? long : '') + both + skull + (hair == 'none' ? '' : fringe) + face;
+    return both + head(!!female, hair, hairColor, back);
   };
-  const H = 26 + 190 * tall, box = (w: number, inner: string) => `<svg viewBox="-4 0 ${w} ${H.toFixed(1)}" role="img" aria-label="Your figure">${inner}</svg>`;
+  const H = 26 + 190 * tall + TOP, box = (w: number, inner: string) => `<svg viewBox="-4 ${-TOP} ${w} ${H.toFixed(1)}" role="img" aria-label="Your figure">${inner}</svg>`;
   return which == 'both' ? box(216, `${person(FRONT, false)}<g transform="translate(108 0)">${person(BACK, true)}</g>`) : box(108, person(which == 'back' ? BACK : FRONT, which == 'back'));
 }
 /** A small body showing which muscles an exercise uses. use: 0 to 1, where 1 is the full colour */

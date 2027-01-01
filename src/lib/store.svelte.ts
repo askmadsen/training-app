@@ -2,6 +2,7 @@
 import { db, demo } from './db';
 import { ymd } from './dates';
 import { join, type Backup } from './backup';
+import { convert } from './week-old';
 import { DEFAULTS, onlyOnce } from './defaults';
 import { TABLES, emptyData, type Data, type Row, type Settings, type TableName } from './types';
 
@@ -31,10 +32,12 @@ class Store {
   async load() {
     const all = await Promise.all(TABLES.map((t) => db.rows(t).toArray())), d = emptyData(); this.gone = new Map(); // a row that came back in another window is not gone any more
     TABLES.forEach((t, i) => { const rows = all[i]!; (d as unknown as Record<string, Row[]>)[t] = rows.filter((r) => !r.deleted); for (const r of rows) if (r.deleted) this.gone.set(`${t}/${r.id}`, r); });
-    this.data = d; await this.#findGyms(); const r = await local.get<NonNullable<typeof this.rest>>('rest'); if (r && r.until > Date.now()) this.rest = r; this.ready = true;
+    this.data = d; await this.#findGyms(); await this.#newPlans(); const r = await local.get<NonNullable<typeof this.rest>>('rest'); if (r && r.until > Date.now()) this.rest = r; this.ready = true;
   }
   /** A gym that workouts or machines belong to must exist. An old version could remove the wrong one. */
   async #findGyms() { const have = new Set(this.data.gyms.map((g) => g.id)), lost = new Set([...this.data.workouts, ...this.data.machines].map((x) => x.gymId).filter((x): x is string => !!x && !have.has(x))); await this.put('gyms', [...lost].map((id, i) => ({ id, name: `Gym found again${i ? ` ${i + 1}` : ''}` }))); }
+  /** My week was saved in another way before. Also when an old backup comes in. What was changed or removed since then wins. */
+  async #newPlans() { const { weekdays, moves, plans } = this.data; if (!weekdays.length && !moves.length) return; const have = new Set(plans.map((p) => p.id)); await this.put('plans', convert({ weekdays, moves }, ymd(Date.now())).filter((p) => !have.has(p.id) && !this.gone.has(`plans/${p.id}`)), true); await this.remove({ weekdays: weekdays.map((w) => w.id), moves: moves.map((m) => m.id) }); }
   watch() {
     const tick = () => { this.now = Date.now(); }; setInterval(tick, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
     const q = matchMedia('(min-width: 1000px)'), f = () => { this.wide = q.matches; }; f(); q.addEventListener('change', f); if (this.#others) this.#others.onmessage = () => void this.load();
